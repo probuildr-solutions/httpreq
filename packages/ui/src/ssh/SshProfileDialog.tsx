@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconAlertTriangle, IconFolderOpen, IconPlugConnected } from '@tabler/icons-react';
+import { IconAlertTriangle, IconFolderOpen, IconPlugConnected } from '../icons';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
     hasErrors,

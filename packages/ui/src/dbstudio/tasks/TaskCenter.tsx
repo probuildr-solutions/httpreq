@@ -3,11 +3,13 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconListCheck } from '@tabler/icons-react';
-import { useState } from 'react';
+import { IconListCheck } from '../../icons';
+import { useEffect, useState } from 'react';
 import type { DbImportRequest, DbTaskSnapshot } from '@httpreq/shared';
 import { formatDuration, formatSize } from '../../format';
 import { ActionIcon, Button, Popover, Progress, Text, Tooltip, cx } from '../../kit';
+import { usePreferences } from '../../preferences';
+import { showSidePanel, sidePanelFits } from '../../sidePanelStore';
 import { useDbManager } from '../db/useDbManager';
 import { canRetryTask, retryTask } from './taskRetry';
 import {
@@ -62,22 +64,45 @@ const CLOCK = new Intl.DateTimeFormat(undefined, {
 });
 
 /**
- * The button in the tab strip and the popover anchored to it: every background task with its
- * type, state, progress, times and actions. Closing the popover does not touch a task; they run in
- * the database host. Each row has a fixed layout (a one-line title, a slim bar, one line of numbers
- * and one of times), so progress changing several times a second moves nothing around it.
+ * The tasks button in the tab strip. The tasks are listed in the right side panel; a window too
+ * narrow for that panel shows them in a popover anchored to the button instead. Closing either
+ * does not touch a task; they run in the database host.
  */
 export function TaskCenter() {
     const open = useTasks((state) => state.open);
-    const tasks = useTasks((state) => state.tasks);
-    const order = useTasks((state) => state.order);
     const running = useTasks((state) => activeTasks(state).length);
-    const list = [...order]
-        .reverse()
-        .map((id) => tasks[id]!)
-        .filter(Boolean);
-    const finished = list.filter(isFinalTask);
+    const panelShown = usePreferences((state) => state.sidePanelVisible);
+    const docked = sidePanelFits();
 
+    // Something asked for the tasks to be seen, such as an import that just started.
+    useEffect(() => {
+        if (!docked || !open) return;
+        showSidePanel();
+        setTaskCenterOpen(false);
+    }, [docked, open]);
+
+    const button = (
+        <ActionIcon
+            size={24}
+            variant="subtle"
+            aria-label={`Background tasks${running ? `, ${running} running` : ''}`}
+            aria-expanded={docked ? panelShown : open}
+            onClick={() => {
+                if (!docked) setTaskCenterOpen(!open);
+                else usePreferences.getState().toggleSidePanel();
+            }}
+            className="relative mx-1 my-auto flex-none"
+        >
+            <IconListCheck size={16} />
+            {running > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 grid min-w-3.5 place-items-center rounded-full bg-primary px-1 text-[9px] leading-3.5 font-semibold text-primary-fg">
+                    {running}
+                </span>
+            )}
+        </ActionIcon>
+    );
+
+    if (docked) return <Tooltip label="Background tasks">{button}</Tooltip>;
     return (
         <Popover
             opened={open}
@@ -89,64 +114,69 @@ export function TaskCenter() {
             {/* The tooltip wraps the target, not the other way round: the popover's anchor has to
                 be the button itself, or the panel is positioned from the corner of the window. */}
             <Tooltip label="Background tasks">
-                <Popover.Target>
-                    <ActionIcon
-                        size={24}
-                        variant="subtle"
-                        aria-label={`Background tasks${running ? `, ${running} running` : ''}`}
-                        aria-expanded={open}
-                        onClick={() => setTaskCenterOpen(!open)}
-                        className="relative mx-1 my-auto flex-none"
-                    >
-                        <IconListCheck size={16} />
-                        {running > 0 && (
-                            <span className="absolute -top-0.5 -right-0.5 grid min-w-3.5 place-items-center rounded-full bg-primary px-1 text-[9px] leading-3.5 font-semibold text-white">
-                                {running}
-                            </span>
-                        )}
-                    </ActionIcon>
-                </Popover.Target>
+                <Popover.Target>{button}</Popover.Target>
             </Tooltip>
             <Popover.Dropdown className="flex max-h-[min(560px,70vh)] flex-col overflow-hidden p-0">
-                <section aria-label="Background tasks" className="flex min-h-0 flex-col">
-                    <header className="flex h-9 flex-none items-center gap-2 border-b border-line px-3">
-                        <Text size="sm" className="font-semibold">
-                            Background Tasks
-                        </Text>
-                        {list.length > 0 && (
-                            <span className="rounded-full bg-neutral-soft px-1.5 text-[11px] leading-4 text-dimmed tabular-nums">
-                                {list.length}
-                            </span>
-                        )}
-                        <span className="ml-auto" />
-                        <Button
-                            size="compact-xs"
-                            variant="subtle"
-                            disabled={finished.length === 0}
-                            onClick={() => finished.forEach((t) => forgetTask(t.id))}
-                        >
-                            Clear completed
-                        </Button>
-                    </header>
-                    <div className="min-h-0 flex-1 overflow-y-auto">
-                        {list.length === 0 ? (
-                            <div className="flex flex-col items-center gap-1 px-6 py-8 text-center">
-                                <IconListCheck size={22} className="text-dimmed" aria-hidden />
-                                <Text size="sm" className="font-medium">
-                                    No active tasks
-                                </Text>
-                                <Text size="xs" className="text-dimmed">
-                                    Imports, exports, backups, restores and scripts running in the
-                                    background will appear here.
-                                </Text>
-                            </div>
-                        ) : (
-                            list.map((task) => <TaskRow key={task.id} task={task} />)
-                        )}
-                    </div>
-                </section>
+                <TaskList title="Background Tasks" />
             </Popover.Dropdown>
         </Popover>
+    );
+}
+
+/**
+ * Every background task with its type, state, progress, times and actions. Each row has a fixed
+ * layout (a one-line title, a slim bar, one line of numbers and one of times), so progress changing
+ * several times a second moves nothing around it. `title` is left out where a tab already names it.
+ */
+export function TaskList({ title }: { title?: string }) {
+    const tasks = useTasks((state) => state.tasks);
+    const order = useTasks((state) => state.order);
+    const list = [...order]
+        .reverse()
+        .map((id) => tasks[id]!)
+        .filter(Boolean);
+    const finished = list.filter(isFinalTask);
+
+    return (
+        <section aria-label="Background tasks" className="flex min-h-0 flex-1 flex-col">
+            <header className="flex h-9 flex-none items-center gap-2 border-b border-line px-3">
+                {title && (
+                    <Text size="sm" className="font-semibold">
+                        {title}
+                    </Text>
+                )}
+                {list.length > 0 && (
+                    <span className="rounded-full bg-neutral-soft px-1.5 text-[11px] leading-4 text-dimmed tabular-nums">
+                        {list.length}
+                    </span>
+                )}
+                <span className="ml-auto" />
+                <Button
+                    size="compact-xs"
+                    variant="subtle"
+                    disabled={finished.length === 0}
+                    onClick={() => finished.forEach((t) => forgetTask(t.id))}
+                >
+                    Clear completed
+                </Button>
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+                {list.length === 0 ? (
+                    <div className="flex flex-col items-center gap-1 px-6 py-8 text-center">
+                        <IconListCheck size={22} className="text-dimmed" aria-hidden />
+                        <Text size="sm" className="font-medium">
+                            No active tasks
+                        </Text>
+                        <Text size="xs" className="text-dimmed">
+                            Imports, exports, backups, restores and scripts running in the
+                            background will appear here.
+                        </Text>
+                    </div>
+                ) : (
+                    list.map((task) => <TaskRow key={task.id} task={task} />)
+                )}
+            </div>
+        </section>
     );
 }
 

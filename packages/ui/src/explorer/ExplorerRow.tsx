@@ -5,19 +5,16 @@
 import {
     IconArrowsMove,
     IconBolt,
-    IconBox,
     IconChevronRight,
     IconCopy,
     IconDots,
     IconDownload,
-    IconFolder,
-    IconFolderOpen,
     IconFolderPlus,
     IconPencil,
     IconPlus,
     IconSettings,
     IconTrash,
-} from '@tabler/icons-react';
+} from '../icons';
 import {
     memo,
     useEffect,
@@ -44,7 +41,7 @@ const INDENT = 12;
  * the node cannot go to are dimmed.
  */
 const ROW = [
-    'group/row relative flex h-[26px] cursor-pointer items-center gap-[5px] rounded-xs pr-1 text-[12.5px] outline-none select-none',
+    'group/row relative flex h-[22px] cursor-pointer items-center gap-[5px] rounded-md pr-1 text-[13px] outline-none select-none',
     'hover:bg-chrome-hover focus-visible:shadow-[inset_0_0_0_1px_var(--color-primary)]',
     'data-[selected]:bg-primary-soft data-[drop-parent]:bg-primary-soft',
     'data-[drop=inside]:bg-primary-soft data-[drop=inside]:shadow-[inset_0_0_0_1px_var(--color-primary)]',
@@ -136,8 +133,6 @@ export const ExplorerRow = memo(function ExplorerRow({
         handlers.menuChange(row.id, true);
     };
 
-    const Icon = row.kind === 'collection' ? IconBox : row.expanded ? IconFolderOpen : IconFolder;
-
     return (
         <div
             id={treeItemId(row.id)}
@@ -197,7 +192,7 @@ export const ExplorerRow = memo(function ExplorerRow({
                         : undefined
                 }
             >
-                {container && row.hasChildren && <IconChevronRight size={13} />}
+                {container && <IconChevronRight size={14} />}
             </span>
             {row.kind === 'request' ? (
                 <span className={cx(METHOD_LABEL, requestBadge(row.method, row.protocol).color)}>
@@ -205,9 +200,7 @@ export const ExplorerRow = memo(function ExplorerRow({
                 </span>
             ) : row.kind === 'websocket' ? (
                 <span className={cx(METHOD_LABEL, WEBSOCKET_TEXT)}>WS</span>
-            ) : (
-                <Icon size={15} className="flex-none text-dimmed" aria-hidden />
-            )}
+            ) : null}
             {renaming ? (
                 <TextInput
                     size="xs"

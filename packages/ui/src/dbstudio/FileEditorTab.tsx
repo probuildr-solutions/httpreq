@@ -12,7 +12,7 @@ import {
     IconListDetails,
     IconSearch,
     IconX,
-} from '@tabler/icons-react';
+} from '../icons';
 import { useMemo, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { selectionBounds, selectionSize } from '@httpreq/editor-core';
 import type { DbItemText } from '@httpreq/shared';

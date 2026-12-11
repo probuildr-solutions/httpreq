@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconDots } from '@tabler/icons-react';
+import { IconDots } from '../icons';
 import type { ComponentPropsWithoutRef, ReactNode, Ref } from 'react';
 import { cx } from '../kit';
 

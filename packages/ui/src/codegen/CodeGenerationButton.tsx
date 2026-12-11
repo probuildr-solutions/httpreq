@@ -3,10 +3,11 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconCode } from '@tabler/icons-react';
+import { IconCode } from '../icons';
 import { useEffect, useRef } from 'react';
 import type { HttpRequest } from '@httpreq/shared';
 import { ActionIcon, Popover, Tooltip } from '../kit';
+import { sidePanelFits, useSidePanel } from '../sidePanelStore';
 import { CodeGenerationPanel } from './CodeGenerationPanel';
 
 interface Props {
@@ -16,26 +17,35 @@ interface Props {
 }
 
 /**
- * The `</>` button beside Save and Send, and the popover it opens. It is controlled so that
- * other actions (Copy as cURL for a gRPC request, which cURL cannot express) can open it too.
- * The panel is mounted only while open, so a closed popover costs nothing.
+ * The `</>` button beside Save and Send. It shows the request as code in the side panel, or in a
+ * popover on a window too narrow to have one. It is controlled so that other actions (Copy as cURL
+ * for a gRPC request, which cURL cannot express) can open it too. The popover's panel is mounted
+ * only while open, so a closed popover costs nothing.
  */
 export function CodeGenerationButton({ request, open, onOpenChange }: Props) {
     const trigger = useRef<HTMLButtonElement>(null);
     const panel = useRef<HTMLDivElement>(null);
 
+    // Wherever the request came from, the side panel answers it when there is one.
+    const docked = open && sidePanelFits();
+    useEffect(() => {
+        if (!docked) return;
+        useSidePanel.getState().showCode();
+        onOpenChange(false);
+    }, [docked, onOpenChange]);
+
     // Keyboard users arrive on the language selector rather than having to tab into the popover.
     useEffect(() => {
-        if (!open) return;
+        if (!open || docked) return;
         const frame = requestAnimationFrame(() =>
             panel.current?.querySelector<HTMLElement>('button')?.focus(),
         );
         return () => cancelAnimationFrame(frame);
-    }, [open]);
+    }, [open, docked]);
 
     return (
         <Popover
-            opened={open}
+            opened={open && !docked}
             position="bottom-end"
             offset={6}
             closeOnClickOutside

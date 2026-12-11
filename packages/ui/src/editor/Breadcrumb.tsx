@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconBox, IconChevronRight, IconFolder, IconPencil } from '@tabler/icons-react';
+import { IconBox, IconChevronRight, IconFolder, IconPencil } from '../icons';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { ContainerNode } from '@httpreq/workspace';
 import { ActionIcon, Menu, TextInput, Tooltip, UnstyledButton } from '../kit';

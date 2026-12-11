@@ -10,7 +10,7 @@ import {
     IconPlus,
     IconRefresh,
     IconTrash,
-} from '@tabler/icons-react';
+} from '../../icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     countStatement,
@@ -424,7 +424,7 @@ export function DocumentEditor({ id }: { id: string }) {
                             </Text>
                         )}
                     </div>
-                    <div className="flex h-8 flex-none items-center gap-1 border-t border-line bg-chrome px-2 text-xs text-dimmed">
+                    <div className="hr-db-footer flex h-7 flex-none items-center gap-1 border-t border-line bg-chrome px-2 text-xs text-dimmed">
                         <ActionIcon
                             size="xs"
                             variant="subtle"

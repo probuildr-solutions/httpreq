@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Yamatri Reddy
  * SPDX-License-Identifier: GPL-3.0-only
  */
-import { IconDeviceFloppy, IconFileDownload } from '@tabler/icons-react';
+import { IconDeviceFloppy, IconFileDownload } from './icons';
 import { useEffect, useState } from 'react';
 import { describeResponse } from '@httpreq/api-client';
 import type { HttpResponse } from '@httpreq/shared';

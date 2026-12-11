@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconArrowDown, IconArrowUp, IconCopy, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconArrowDown, IconArrowUp, IconCopy, IconPlus, IconTrash } from '../icons';
 import type { CSSProperties, ReactNode } from 'react';
 import { ActionIcon, Button, Text, Tooltip, cx } from '../kit';
 import { insertAfter, minTrack, moveRow, removeAt, replaceAt } from './gridOps';

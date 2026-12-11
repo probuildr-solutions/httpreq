@@ -17,8 +17,10 @@ export interface WorkspacePreferences {
     /** Request pane share of the workspace (0–1), remembered separately for each layout. */
     splitRatio: Record<ResponsePosition, number>;
     sidebarVisible: boolean;
-    /** Sidebar width in pixels (activity rail plus explorer). */
+    /** Sidebar width in pixels. */
     sidebarWidth: number;
+    sidePanelVisible: boolean;
+    sidePanelWidth: number;
     statusBarVisible: boolean;
     /** Whether the Headers tab lists the headers added automatically when a request is sent. */
     generatedHeadersVisible: boolean;
@@ -34,6 +36,8 @@ interface PreferencesState extends WorkspacePreferences {
     toggleSidebar: () => void;
     setSidebarWidth: (width: number) => void;
     toggleStatusBar: () => void;
+    toggleSidePanel: () => void;
+    setSidePanelWidth: (width: number) => void;
     setGeneratedHeadersVisible: (visible: boolean) => void;
     setZoomLevel: (level: number) => void;
     setCodeLanguage: (id: string) => void;
@@ -48,6 +52,12 @@ export const DEFAULT_SIDEBAR_WIDTH = 300;
 export const MIN_SIDEBAR_WIDTH = 220;
 export const MAX_SIDEBAR_WIDTH = 560;
 export const DEFAULT_CODE_LANGUAGE = 'curl';
+export const DEFAULT_SIDE_PANEL_WIDTH = 360;
+export const MIN_SIDE_PANEL_WIDTH = 280;
+export const MAX_SIDE_PANEL_WIDTH = 640;
+
+export const clampSidePanelWidth = (width: number) =>
+    Math.round(Math.min(MAX_SIDE_PANEL_WIDTH, Math.max(MIN_SIDE_PANEL_WIDTH, width)));
 
 /** Keeps a dragged or restored sidebar width inside the range the layout supports. */
 export const clampSidebarWidth = (width: number) =>
@@ -59,6 +69,8 @@ export const defaultPreferences = (): WorkspacePreferences => ({
     sidebarVisible: true,
     sidebarWidth: DEFAULT_SIDEBAR_WIDTH,
     statusBarVisible: true,
+    sidePanelVisible: true,
+    sidePanelWidth: DEFAULT_SIDE_PANEL_WIDTH,
     generatedHeadersVisible: true,
     zoomLevel: 0,
     codeLanguage: DEFAULT_CODE_LANGUAGE,
@@ -106,6 +118,13 @@ export const parsePreferences = (raw: string | null): WorkspacePreferences => {
             typeof stored.statusBarVisible === 'boolean'
                 ? stored.statusBarVisible
                 : defaults.statusBarVisible,
+        sidePanelVisible:
+            typeof stored.sidePanelVisible === 'boolean'
+                ? stored.sidePanelVisible
+                : defaults.sidePanelVisible,
+        sidePanelWidth: isRatio(stored.sidePanelWidth)
+            ? clampSidePanelWidth(stored.sidePanelWidth)
+            : defaults.sidePanelWidth,
         generatedHeadersVisible:
             typeof stored.generatedHeadersVisible === 'boolean'
                 ? stored.generatedHeadersVisible
@@ -145,6 +164,8 @@ export const usePreferences = create<PreferencesState>((set) => ({
     toggleSidebar: () => set((state) => ({ sidebarVisible: !state.sidebarVisible })),
     setSidebarWidth: (width) => set({ sidebarWidth: clampSidebarWidth(width) }),
     toggleStatusBar: () => set((state) => ({ statusBarVisible: !state.statusBarVisible })),
+    toggleSidePanel: () => set((state) => ({ sidePanelVisible: !state.sidePanelVisible })),
+    setSidePanelWidth: (width) => set({ sidePanelWidth: clampSidePanelWidth(width) }),
     setGeneratedHeadersVisible: (generatedHeadersVisible) => set({ generatedHeadersVisible }),
     setZoomLevel: (level) => set({ zoomLevel: clampZoomLevel(level) }),
     setCodeLanguage: (codeLanguage) => set({ codeLanguage }),
@@ -156,6 +177,8 @@ const snapshot = (state: WorkspacePreferences): WorkspacePreferences => ({
     sidebarVisible: state.sidebarVisible,
     sidebarWidth: state.sidebarWidth,
     statusBarVisible: state.statusBarVisible,
+    sidePanelVisible: state.sidePanelVisible,
+    sidePanelWidth: state.sidePanelWidth,
     generatedHeadersVisible: state.generatedHeadersVisible,
     zoomLevel: state.zoomLevel,
     codeLanguage: state.codeLanguage,
@@ -181,6 +204,8 @@ usePreferences.subscribe((state, previous) => {
         state.sidebarVisible !== previous.sidebarVisible ||
         state.sidebarWidth !== previous.sidebarWidth ||
         state.statusBarVisible !== previous.statusBarVisible ||
+        state.sidePanelVisible !== previous.sidePanelVisible ||
+        state.sidePanelWidth !== previous.sidePanelWidth ||
         state.generatedHeadersVisible !== previous.generatedHeadersVisible ||
         state.zoomLevel !== previous.zoomLevel ||
         state.codeLanguage !== previous.codeLanguage

@@ -19,6 +19,16 @@ export type AdminKind =
     | 'documents'
     | 'indexes'
     | 'triggers'
+    /** Server administration (databases, users, status, variables, processes…) and a table's operations. */
+    | 'server'
+    /** The tables of one database or schema. */
+    | 'database'
+    /** The SQL section of a table's screen. */
+    | 'sql'
+    /** A table's structure, to read. The `design` tab changes it. */
+    | 'structure'
+    | 'privileges'
+    | 'operations'
     /** Structured forms that create or edit one object: no SQL editor is the main interface. */
     | 'trigger-editor'
     | 'procedure-editor'

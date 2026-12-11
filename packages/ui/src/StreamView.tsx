@@ -2,9 +2,10 @@
  * Copyright (c) 2026 Yamatri Reddy
  * SPDX-License-Identifier: GPL-3.0-only
  */
-import { IconPlayerStop } from '@tabler/icons-react';
-import { Fragment, memo, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { IconPlayerStop } from './icons';
+import { Fragment, memo, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import type { SseEvent } from '@httpreq/shared';
+import { findPattern, type FindOptions } from './findPattern';
 import { Badge, Button, Loader, Text } from './kit';
 
 interface Props {
@@ -17,49 +18,52 @@ interface Props {
     ended?: 'closed' | 'stopped';
     onStop: () => void;
     query: string;
+    options: FindOptions;
     /** Zero-based index of the highlighted match. */
     current: number;
     onMatchCount: (count: number) => void;
 }
 
-/** Wraps case-insensitive occurrences of `query` in `<mark>`s the search bar can step through. */
-const highlight = (text: string, query: string): ReactNode => {
-    if (!query) return text;
-    const lower = text.toLowerCase();
-    const needle = query.toLowerCase();
+/** Wraps the matches of `pattern` in `<mark>`s the search bar can step through. */
+const highlight = (text: string, pattern: RegExp | null): ReactNode => {
+    if (!pattern) return text;
     const parts: ReactNode[] = [];
     let from = 0;
-    let found = false;
-    for (;;) {
-        const at = lower.indexOf(needle, from);
-        if (at < 0) break;
-        found = true;
-        if (at > from) parts.push(text.slice(from, at));
+    for (const match of text.matchAll(pattern)) {
+        // A pattern such as `a*` also matches nothing at all, which there is no way to mark.
+        if (!match[0]) continue;
+        if (match.index > from) parts.push(text.slice(from, match.index));
         parts.push(
-            <mark key={at} data-find>
-                {text.slice(at, at + needle.length)}
+            <mark key={match.index} data-find>
+                {match[0]}
             </mark>,
         );
-        from = at + needle.length;
+        from = match.index + match[0].length;
     }
-    if (!found) return text;
+    if (parts.length === 0) return text;
     if (from < text.length) parts.push(text.slice(from));
     return parts.map((part, index) => <Fragment key={index}>{part}</Fragment>);
 };
 
 const seconds = (ms: number) => `+${(ms / 1000).toFixed(ms < 10_000 ? 2 : 1)} s`;
 
-const EventRow = memo(function EventRow({ item, query }: { item: SseEvent; query: string }) {
+const EventRow = memo(function EventRow({
+    item,
+    pattern,
+}: {
+    item: SseEvent;
+    pattern: RegExp | null;
+}) {
     return (
         <div className="border-b border-line px-2.5 py-1.5">
             <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-2xs text-dimmed tabular-nums">#{item.index}</span>
                 <Badge size="xs" color={item.event ? 'violet' : 'gray'}>
-                    {highlight(item.event ?? 'message', query)}
+                    {highlight(item.event ?? 'message', pattern)}
                 </Badge>
                 {item.id !== undefined && (
                     <Badge size="xs" variant="outline" color="gray" title="Event id">
-                        id {highlight(item.id, query)}
+                        id {highlight(item.id, pattern)}
                     </Badge>
                 )}
                 {item.retry !== undefined && (
@@ -72,7 +76,7 @@ const EventRow = memo(function EventRow({ item, query }: { item: SseEvent; query
                 </span>
             </div>
             <pre className="hr-mono mt-1 mb-0 text-[12.5px] break-words whitespace-pre-wrap">
-                {highlight(item.data, query)}
+                {highlight(item.data, pattern)}
             </pre>
         </div>
     );
@@ -90,9 +94,11 @@ export function StreamView({
     ended,
     onStop,
     query,
+    options,
     current,
     onMatchCount,
 }: Props) {
+    const pattern = useMemo(() => findPattern(query, options), [query, options]);
     const scroller = useRef<HTMLDivElement>(null);
     const follow = useRef(true);
 
@@ -113,7 +119,7 @@ export function StreamView({
             follow.current = false;
             target.scrollIntoView({ block: 'nearest' });
         }
-    }, [events, query, current, onMatchCount]);
+    }, [events, pattern, current, onMatchCount]);
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
@@ -163,7 +169,9 @@ export function StreamView({
                         {live ? 'Connected. Waiting for events…' : 'The stream sent no events.'}
                     </Text>
                 ) : (
-                    events.map((item) => <EventRow key={item.index} item={item} query={query} />)
+                    events.map((item) => (
+                        <EventRow key={item.index} item={item} pattern={pattern} />
+                    ))
                 )}
             </div>
         </div>

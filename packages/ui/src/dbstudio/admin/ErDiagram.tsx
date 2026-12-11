@@ -9,7 +9,7 @@ import {
     IconMinus,
     IconPlus,
     IconRefresh,
-} from '@tabler/icons-react';
+} from '../../icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     HEADER_HEIGHT,

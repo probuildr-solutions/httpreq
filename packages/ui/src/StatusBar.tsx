@@ -11,7 +11,7 @@ import {
     IconRouter,
     IconServer,
     IconZoomReset,
-} from '@tabler/icons-react';
+} from './icons';
 import { memo, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useCapabilities } from './capabilities';
@@ -119,7 +119,7 @@ export const StatusBar = memo(function StatusBar({
     const nextLayout = layout === 'right' ? 'bottom' : 'right';
 
     return (
-        <div className="flex h-full items-stretch justify-between gap-2 overflow-hidden border-t border-line bg-statusbar px-1.5 text-[11.5px] leading-none whitespace-nowrap text-dimmed">
+        <div className="flex h-full items-stretch justify-between gap-2 overflow-hidden bg-statusbar px-1.5 text-[11.5px] leading-none whitespace-nowrap text-dimmed">
             <div className="flex min-w-0 items-stretch overflow-hidden">
                 <Tooltip label={`${statusHint[status]} Select to check again.`} openDelay={300}>
                     <button

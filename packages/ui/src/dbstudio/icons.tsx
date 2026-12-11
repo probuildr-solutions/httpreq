@@ -29,7 +29,7 @@ import {
     IconStack2,
     IconPlug,
     type Icon,
-} from '@tabler/icons-react';
+} from '../icons';
 import { cx } from '../kit';
 
 /**
@@ -156,7 +156,6 @@ export function ObjectIcon({
     return (
         <Glyph
             size={size}
-            stroke={1.7}
             aria-label={label}
             role="img"
             className={cx('flex-none', color, className)}

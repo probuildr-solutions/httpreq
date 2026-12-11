@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconFileText } from '@tabler/icons-react';
+import { IconFileText } from '../icons';
 import { useState } from 'react';
 import { AppModal } from '../AppModal';
 import { formatSize } from '../format';

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconListCheck, IconTrash, IconX } from '@tabler/icons-react';
+import { IconListCheck, IconTrash, IconX } from '../icons';
 import type { ReactNode } from 'react';
 import { ActionIcon, Button, Checkbox, Text, Tooltip, type ButtonProps } from '../kit';
 import type { Selection } from './useSelection';

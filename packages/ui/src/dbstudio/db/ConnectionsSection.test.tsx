@@ -9,6 +9,8 @@ import { ConnectionsSection } from './ConnectionsSection';
 import { DbManagerContext, type DbManagerApi } from './useDbManager';
 import { useProfiles, type ConnectionProfile } from './profiles';
 import { resetLive, useLive } from './queryStore';
+import { metaKey } from './explorerRows';
+import { useAdmin } from '../admin/adminStore';
 
 const profile = (id: string, name: string, host: string): ConnectionProfile => ({
     id: id.padEnd(16, '0'),
@@ -110,5 +112,35 @@ describe('connections header and search', () => {
         renderSection();
         expect(screen.queryByRole('button', { name: 'Search connections' })).toBeNull();
         expect(screen.getByRole('button', { name: 'New connection' })).toBeTruthy();
+    });
+});
+
+describe('working database', () => {
+    it('opens a database on a click and marks it as the one being worked in', () => {
+        const id = 'a'.padEnd(16, '0');
+        useLive.setState({
+            status: { [id]: { id, state: 'connected', reconnects: 0 } },
+            meta: {
+                [metaKey(id, 'databases')]: {
+                    state: 'ready',
+                    items: [
+                        { name: 'shop', system: false },
+                        { name: 'crm', system: false },
+                    ],
+                },
+            },
+            expanded: new Set([['c', id].join('\u001f')]),
+        });
+        renderSection();
+        const rowOf = (name: string) => screen.getByTitle(name).closest('[role="treeitem"]')!;
+        expect(rowOf('shop').getAttribute('aria-selected')).toBe('false');
+
+        fireEvent.click(screen.getByTitle('shop'));
+
+        expect(rowOf('shop').getAttribute('aria-selected')).toBe('true');
+        expect(rowOf('crm').getAttribute('aria-selected')).toBe('false');
+        expect(Object.values(useAdmin.getState().tabs)).toMatchObject([
+            { kind: 'database', database: 'shop' },
+        ]);
     });
 });

@@ -101,6 +101,10 @@ export function useTabActions() {
                     }
                     await manager.closeQuery(id, { silent: true });
                 } else if (isAdminTabId(id)) {
+                    // The screen's SQL box goes with it, releasing its results.
+                    const sqlId = useAdmin.getState().tabs[id]?.state.sqlId;
+                    if (typeof sqlId === 'string')
+                        await manager.closeQuery(sqlId, { silent: true });
                     closeAdminTabNow(id);
                     useStudioStore.setState((state) => ({
                         order: state.order.filter((item) => item !== id),
@@ -138,7 +142,9 @@ export function useTabActions() {
                     (files[id] && isDirty(files[id]!)),
             );
             const unsavable = targets.filter((id) => admin[id]?.dirty);
-            const transactions = targets.filter((id) => queries[id]?.inTransaction);
+            const transactions = targets.filter(
+                (id) => queries[(admin[id]?.state.sqlId as string) ?? id]?.inTransaction,
+            );
 
             const kept = new Set<string>();
             if (savable.length + unsavable.length + transactions.length > 0) {

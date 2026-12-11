@@ -65,7 +65,7 @@ function Trigger({
     return cloneElement(own, { ref, ...props } as object);
 }
 
-const POPUP = 'z-[1000] rounded-sm border border-line bg-surface text-fg shadow-popup';
+const POPUP = 'z-[1000] rounded-lg border border-line bg-popup text-fg shadow-popup';
 
 /* -------------------------------------------------------------------------------------------- */
 /* Tooltip                                                                                       */

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconCheck, IconCopy, IconDownload, IconLock, IconLockOpen } from '@tabler/icons-react';
+import { IconCheck, IconCopy, IconDownload, IconLock, IconLockOpen } from '../icons';
 import { useMemo, useState } from 'react';
 import { PROTOCOLS, type HttpRequest } from '@httpreq/shared';
 import { downloadText } from '../exchange';
@@ -14,6 +14,8 @@ import { useCodeGeneration } from './useCodeGeneration';
 interface Props {
     request: HttpRequest;
     className?: string;
+    /** The code takes all the height there is, as in the side panel, instead of a fixed one. */
+    fill?: boolean;
 }
 
 /**
@@ -25,7 +27,7 @@ interface Props {
  * Credentials are placeholders unless the user switches them on, and that choice is never
  * remembered: it applies to this opening of the popover only.
  */
-export function CodeGenerationPanel({ request, className }: Props) {
+export function CodeGenerationPanel({ request, className, fill }: Props) {
     const [includeSecrets, setIncludeSecrets] = useState(false);
     const { protocol, generators, generator, select, result, code } = useCodeGeneration(
         request,
@@ -50,7 +52,7 @@ export function CodeGenerationPanel({ request, className }: Props) {
     };
 
     return (
-        <div className={cx('flex min-h-0 flex-col gap-1.5', className)}>
+        <div className={cx('flex min-h-0 flex-col gap-1.5', fill && 'flex-1', className)}>
             <div className="flex items-center gap-1">
                 <Select
                     size="xs"
@@ -59,7 +61,7 @@ export function CodeGenerationPanel({ request, className }: Props) {
                     data={options}
                     onChange={(value) => value && select(value)}
                     menuWidth={240}
-                    className="w-[210px] min-w-0 flex-none"
+                    className="min-w-0 flex-[0_1_210px]"
                 />
                 <span className="flex-1" />
                 <Tooltip
@@ -118,13 +120,16 @@ export function CodeGenerationPanel({ request, className }: Props) {
                 <Text
                     size="xs"
                     role="status"
-                    className="text-dimmed h-[300px] rounded-sm border border-line bg-chrome p-3"
+                    className={cx(
+                        'rounded-sm border border-line bg-chrome p-3 text-dimmed',
+                        fill ? 'flex-1' : 'h-[300px]',
+                    )}
                 >
                     {result.reason}
                 </Text>
             ) : (
                 <CodeEditor
-                    className="h-[min(300px,45vh)] min-h-32"
+                    className={cx('min-h-32', fill ? 'flex-1' : 'h-[min(300px,45vh)]')}
                     language={generator.editorLanguage}
                     ariaLabel={`${generator.label} code`}
                     readOnly

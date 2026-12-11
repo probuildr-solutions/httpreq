@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconAlertTriangle, IconCheck, IconPlayerStop, IconX } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCheck, IconPlayerStop, IconX } from '../../icons';
 import { useState } from 'react';
 import { Button, Loader, TabBar, Text, Tooltip, UnstyledButton, cx } from '../../kit';
 import { CloseTabsMenu } from '../tabs/CloseTabsMenu';

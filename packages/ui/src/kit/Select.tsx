@@ -25,7 +25,7 @@ import {
     type KeyboardEvent,
     type ReactNode,
 } from 'react';
-import { IconCheck, IconChevronDown, IconX } from '@tabler/icons-react';
+import { IconCheck, IconChevronDown, IconX } from '../icons';
 import { cx } from './cx';
 import { controlSize, inputFrame, type FieldSize } from './fieldStyles';
 import { InputWrapper } from './fields';

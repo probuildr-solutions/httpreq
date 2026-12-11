@@ -3,12 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import {
-    IconAlertTriangle,
-    IconArrowUpRight,
-    IconShieldLock,
-    IconSitemap,
-} from '@tabler/icons-react';
+import { IconAlertTriangle, IconArrowUpRight, IconShieldLock, IconSitemap } from '../icons';
 import type { ComponentType } from 'react';
 import {
     AUTH_TYPES,

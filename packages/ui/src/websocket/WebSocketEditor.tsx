@@ -13,7 +13,7 @@ import {
     IconPlugConnectedX,
     IconRefresh,
     IconSend,
-} from '@tabler/icons-react';
+} from '../icons';
 import { useCallback, useMemo, useState } from 'react';
 import { resolveInheritedAuth } from '@httpreq/api-client';
 import { getAncestors, paramsFromUrl, urlWithParams } from '@httpreq/workspace';

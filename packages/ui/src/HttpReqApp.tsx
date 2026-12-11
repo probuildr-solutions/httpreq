@@ -54,20 +54,27 @@ import { EnvironmentSelect } from './EnvironmentSelect';
 import { ExportDialog } from './export/ExportDialog';
 import { SaveAsDialog } from './explorer/SaveAsDialog';
 import { openSaveAsDialog } from './explorer/saveAsDialogStore';
+import { ActivityBar } from './explorer/ActivityBar';
 import { Sidebar } from './explorer/Sidebar';
 import { ImportDialog } from './import/ImportDialog';
 import { notifications } from './kit';
-import { LayoutToggle } from './LayoutToggle';
 import { REQUEST_PANEL_ID, requestTabId } from './methods';
 import { usePreferences } from './preferences';
 import { ResponsePanel } from './ResponsePanel';
-import { SecondaryBar } from './SecondaryBar';
+import { LoadingScreen } from './LoadingScreen';
+import { SidePanel } from './SidePanel';
 import { formatChord } from './shortcuts';
 import { HostKeyDialog } from './ssh/HostKeyDialog';
 import { SshTerminal } from './ssh/SshTerminal';
 import { SshContext, useSshManager } from './ssh/useSsh';
 import { StatusBar } from './StatusBar';
-import { activeEnvironment, editableRequest, requestKind, useWorkbenchStore } from './store';
+import {
+    activeEnvironment,
+    editableRequest,
+    requestKind,
+    useWorkbenchStore,
+    type SidebarView,
+} from './store';
 import { TitleBar } from './TitleBar';
 import { StudioWorkspace } from './dbstudio/StudioWorkspace';
 import { useStudioStore } from './dbstudio/studioStore';
@@ -88,8 +95,6 @@ import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 
 /** Must match the Electron window-controls overlay height (`TITLE_BAR_HEIGHT` in desktop). */
 const TITLE_BAR_HEIGHT = 36;
-/** The workspace row under the title bar. */
-const SECONDARY_BAR_HEIGHT = 32;
 const STATUS_BAR_HEIGHT = 24;
 
 interface Props {
@@ -181,6 +186,7 @@ export function HttpReqApp({
     const dbManager = useDbManagerState(dbStudioBridge);
 
     const workspaceName = useWorkbenchStore((state) => state.workspace.name);
+    const switching = useWorkbenchStore((state) => state.switching);
     const activeSshId = useWorkbenchStore((state) => state.activeSshSessionId);
     // Database Studio takes over the main area while its sidebar view is open. The request area
     // below is hidden, not unmounted, so terminals and sockets keep running.
@@ -217,6 +223,21 @@ export function HttpReqApp({
     const setResponsePosition = usePreferences((state) => state.setResponsePosition);
     const toggleSidebar = usePreferences((state) => state.toggleSidebar);
     const toggleStatusBar = usePreferences((state) => state.toggleStatusBar);
+    const sidePanelVisible = usePreferences((state) => state.sidePanelVisible);
+    const sidePanelWidth = usePreferences((state) => state.sidePanelWidth);
+    const toggleSidePanel = usePreferences((state) => state.toggleSidePanel);
+    const [sidePanelMaximized, setSidePanelMaximized] = useState(false);
+    const sidebarView = useWorkbenchStore((state) => state.sidebarView);
+    const setSidebarView = useWorkbenchStore((state) => state.setSidebarView);
+    // As in an editor: the lit view's item hides the sidebar, any other item shows it.
+    const selectView = (view: SidebarView) => {
+        const narrow = window.matchMedia?.('(max-width: 767px)').matches;
+        const shown = narrow ? opened : sidebarVisible;
+        const closing = shown && view === sidebarView;
+        setSidebarView(view);
+        if (narrow) setOpened(!closing);
+        else if (closing || !sidebarVisible) toggleSidebar();
+    };
 
     const { zoomed, resetZoom } = useWindowZoom(desktop);
 
@@ -239,7 +260,7 @@ export function HttpReqApp({
     );
     useConnectivityMonitor(probe);
 
-    const { tabs, sshTabs, activeTabId, activeName, activeKind } = useWorkbenchTabs();
+    const { tabs, sshTabs, activeTabId, activeKind } = useWorkbenchTabs();
 
     /* Variables of the active environment, for highlighting, tooltips and completion. */
     const variableScope = useMemo<VariableScope>(() => {
@@ -412,7 +433,6 @@ export function HttpReqApp({
         () => (
             <>
                 <EnvironmentSelect />
-                <LayoutToggle />
             </>
         ),
         [],
@@ -480,6 +500,8 @@ export function HttpReqApp({
                 requestTabActive: requestTabActive && !studioActive,
                 responsePosition,
                 sidebarVisible,
+                sidePanelVisible,
+                toggleSidePanel,
                 statusBarVisible,
                 updateCheck: !!updateCheck,
                 newRequest,
@@ -508,6 +530,8 @@ export function HttpReqApp({
             requestTabActive,
             responsePosition,
             sidebarVisible,
+            sidePanelVisible,
+            toggleSidePanel,
             statusBarVisible,
             updateCheck,
             newRequest,
@@ -575,7 +599,7 @@ export function HttpReqApp({
         return chord ? formatChord(chord, mac) : undefined;
     };
 
-    if (!loaded) return null;
+    if (!loaded) return <LoadingScreen />;
     const sending = activeId ? execution.isSending(activeId) : false;
 
     const requestEditor = activeId ? (
@@ -611,52 +635,61 @@ export function HttpReqApp({
                                         <DbStudioContext.Provider value={dbStudio}>
                                             <DbManagerContext.Provider value={dbManager}>
                                                 <AppShell
-                                                    headerHeight={
-                                                        TITLE_BAR_HEIGHT + SECONDARY_BAR_HEIGHT
+                                                    headerHeight={TITLE_BAR_HEIGHT}
+                                                    activityBar={
+                                                        <ActivityBar
+                                                            sidebarShown={sidebarVisible || opened}
+                                                            onSelect={selectView}
+                                                            settings={commands['tools.settings']}
+                                                        />
+                                                    }
+                                                    sidePanelWidth={sidePanelWidth}
+                                                    sidePanelMaximized={sidePanelMaximized}
+                                                    sidePanel={
+                                                        sidePanelVisible ? (
+                                                            <SidePanel
+                                                                studioActive={studioActive}
+                                                                requestActive={
+                                                                    activeKind === 'request'
+                                                                }
+                                                                maximized={sidePanelMaximized}
+                                                                onToggleMaximized={() =>
+                                                                    setSidePanelMaximized(
+                                                                        (current) => !current,
+                                                                    )
+                                                                }
+                                                                onClose={() => {
+                                                                    setSidePanelMaximized(false);
+                                                                    toggleSidePanel();
+                                                                }}
+                                                                onClearHistory={clearHistory}
+                                                                onRemoveHistory={removeHistory}
+                                                            />
+                                                        ) : undefined
                                                     }
                                                     navbarWidth={sidebarWidth}
                                                     navbarVisible={sidebarVisible}
                                                     navbarOpen={opened}
                                                     footerHeight={STATUS_BAR_HEIGHT}
                                                     header={
-                                                        <>
-                                                            <div
-                                                                style={{ height: TITLE_BAR_HEIGHT }}
-                                                            >
-                                                                <TitleBar
-                                                                    // The workspace menu lives in the row below, so the title bar's own text
-                                                                    // is just whatever tab is open.
-                                                                    title={activeName ?? ''}
-                                                                    menus={APP_MENUS}
-                                                                    commands={commands}
-                                                                    mac={mac}
-                                                                    desktop={desktop}
-                                                                    mobileNavOpened={opened}
-                                                                    onToggleMobileNav={toggle}
-                                                                />
-                                                            </div>
-                                                            <div
-                                                                style={{
-                                                                    height: SECONDARY_BAR_HEIGHT,
-                                                                }}
-                                                            >
-                                                                <SecondaryBar
-                                                                    toggleSidebar={
-                                                                        commands[
-                                                                            'view.toggle-sidebar'
-                                                                        ]
-                                                                    }
-                                                                    sidebarVisible={sidebarVisible}
-                                                                >
+                                                        <div style={{ height: TITLE_BAR_HEIGHT }}>
+                                                            <TitleBar
+                                                                menus={APP_MENUS}
+                                                                commands={commands}
+                                                                mac={mac}
+                                                                desktop={desktop}
+                                                                mobileNavOpened={opened}
+                                                                onToggleMobileNav={toggle}
+                                                                center={
                                                                     <WorkspaceSwitcher
                                                                         actions={workspaceActions}
                                                                         releaseConnections={
                                                                             releaseConnections
                                                                         }
                                                                     />
-                                                                </SecondaryBar>
-                                                            </div>
-                                                        </>
+                                                                }
+                                                            />
+                                                        </div>
                                                     }
                                                     navbar={
                                                         <Sidebar
@@ -860,6 +893,9 @@ export function HttpReqApp({
                                                 <SaveAsDialog onSaveAs={saveAs} />
                                                 <ConfirmDialog />
                                                 <HostKeyDialog />
+                                                {switching && (
+                                                    <LoadingScreen label="Switching workspace…" />
+                                                )}
                                             </DbManagerContext.Provider>
                                         </DbStudioContext.Provider>
                                     </TunnelContext.Provider>

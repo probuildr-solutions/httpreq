@@ -110,7 +110,7 @@ describe('the query toolbar', () => {
             .map((b) => b.getAttribute('data-action'))
             .filter(Boolean);
         expect(new Set(names).size).toBe(names.length);
-        expect(names).toEqual(['run', 'runAll', 'stop', 'explain', 'save', 'export', 'begin']);
+        expect(names).toEqual(['runAll', 'run', 'stop', 'explain', 'save', 'export', 'begin']);
     });
 
     it('opens the export dialog for the selected statement once', () => {
@@ -154,9 +154,9 @@ describe('the query toolbar', () => {
 
     it('uses compact buttons that keep a label, a tooltip target and their place when running', () => {
         renderTab();
-        const run = screen.getByRole('button', { name: 'Run' });
+        const run = screen.getByRole('button', { name: 'Run current' });
         expect(run.className).toMatch(/h-\[26px\]/);
-        expect(run.textContent).toBe('Run');
+        expect(run.textContent).toBe('Run current');
         const before = screen.getAllByRole('button').map((b) => b.textContent);
         act(() => patchQuery(id, { running: true }));
         expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(before);
@@ -164,12 +164,12 @@ describe('the query toolbar', () => {
 
     it('runs the statement at the cursor, everything, and stops', () => {
         renderTab();
-        fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Run current' }));
         expect(manager.run).toHaveBeenLastCalledWith(
             id,
             expect.objectContaining({ mode: 'current' }),
         );
-        fireEvent.click(screen.getByRole('button', { name: 'Run all' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Go' }));
         expect(manager.run).toHaveBeenLastCalledWith(id, expect.objectContaining({ mode: 'all' }));
         act(() => patchQuery(id, { running: true }));
         fireEvent.click(screen.getByRole('button', { name: 'Stop' }));

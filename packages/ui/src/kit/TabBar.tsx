@@ -2,12 +2,7 @@
  * Copyright (c) 2026 Yamatri Reddy
  * SPDX-License-Identifier: GPL-3.0-only
  */
-import {
-    IconChevronDown,
-    IconChevronLeft,
-    IconChevronRight,
-    IconSearch,
-} from '@tabler/icons-react';
+import { IconChevronDown, IconChevronLeft, IconChevronRight, IconSearch } from '../icons';
 import {
     useEffect,
     useId,
@@ -108,7 +103,7 @@ export function TabBar({
     return (
         <div
             className={cx(
-                'flex h-[var(--hr-strip-height)] min-w-0 flex-none items-stretch border-b border-line bg-chrome',
+                'flex h-[var(--hr-strip-height)] min-w-0 flex-none items-stretch bg-strip shadow-[inset_0_-1px_0_var(--color-line)]',
                 className,
             )}
         >
@@ -124,7 +119,7 @@ export function TabBar({
                 role="tablist"
                 aria-label={label}
                 onKeyDown={onKeyDown}
-                className="no-scrollbar flex min-w-0 flex-1 items-stretch overflow-x-auto overflow-y-hidden overscroll-x-contain"
+                className="no-scrollbar flex min-w-0 flex-1 items-stretch overflow-x-auto px-2 overflow-y-hidden overscroll-x-contain"
             >
                 {children}
             </div>

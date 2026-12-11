@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconEye, IconEyeOff } from '@tabler/icons-react';
+import { IconEye, IconEyeOff } from '../icons';
 import { useState } from 'react';
 import { isHmacAlgorithm, jwtAuthProvider } from '@httpreq/api-client';
 import { JWT_ALGORITHMS, type JwtAlgorithm, type JwtAuth } from '@httpreq/shared';

@@ -3,14 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import {
-    IconBox,
-    IconFileText,
-    IconFolder,
-    IconFolderPlus,
-    IconPlus,
-    IconSearch,
-} from '@tabler/icons-react';
+import { IconBox, IconFileText, IconFolder, IconFolderPlus, IconPlus, IconSearch } from '../icons';
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import type { Workspace } from '@httpreq/shared';
 import { collectSubtree, findNode, isLeafNode } from '@httpreq/workspace';

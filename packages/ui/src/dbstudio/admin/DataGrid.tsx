@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconArrowDown, IconArrowUp, IconKey } from '@tabler/icons-react';
+import { IconArrowDown, IconArrowUp, IconKey } from '../../icons';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { cx } from '../../kit';
 
@@ -138,10 +138,10 @@ export function DataGrid({
                 aria-rowindex={row + 2}
                 aria-selected={selected}
                 data-row={row}
+                data-odd={row % 2 === 1 || undefined}
                 className={cx(
                     'absolute left-0 flex border-b border-line/60',
-                    selected && 'bg-primary-soft',
-                    !selected && row % 2 === 1 && 'bg-hover/40',
+                    selected ? 'bg-primary-soft' : flag !== 'new' && 'hr-db-row',
                     flag === 'deleted' && 'line-through opacity-50',
                     flag === 'new' && 'bg-success-soft',
                 )}

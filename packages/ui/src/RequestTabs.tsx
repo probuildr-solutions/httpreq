@@ -12,7 +12,7 @@ import {
     IconPlus,
     IconVariable,
     IconX,
-} from '@tabler/icons-react';
+} from './icons';
 import {
     memo,
     useCallback,
@@ -311,7 +311,7 @@ export const RequestTabs = memo(function RequestTabs({
     };
 
     return (
-        <div className="flex h-[var(--hr-strip-height)] min-w-0 flex-[0_0_var(--hr-strip-height)] items-stretch border-b border-line bg-chrome">
+        <div className="flex h-[var(--hr-strip-height)] min-w-0 flex-[0_0_var(--hr-strip-height)] items-stretch bg-strip shadow-[inset_0_-1px_0_var(--color-line)]">
             <ActionIcon
                 variant="subtle"
                 color="gray"
@@ -333,7 +333,7 @@ export const RequestTabs = memo(function RequestTabs({
                     role="tablist"
                     aria-label="Open requests"
                     aria-orientation="horizontal"
-                    className="flex h-full w-max flex-nowrap"
+                    className="flex h-full w-max flex-nowrap px-2"
                     onKeyDown={onKeyDown}
                     onBlur={(event) => {
                         if (!event.currentTarget.contains(event.relatedTarget)) setFocusedId(null);
@@ -580,11 +580,10 @@ const RequestTab = memo(function RequestTab({
             // label, so the state never relies on colour alone. A drop marker shows where a dragged
             // tab will land; connection tabs carry a status label, so they may grow a little wider.
             className={cx(
-                'group/tab relative flex max-w-[220px] flex-none items-stretch border-r border-line bg-chrome text-dimmed',
-                'hover:bg-tab-hover hover:text-fg',
-                'data-[active]:bg-surface data-[active]:text-fg data-[active]:before:absolute data-[active]:before:inset-x-0 data-[active]:before:top-0 data-[active]:before:h-0.5 data-[active]:before:bg-primary data-[active]:before:content-[""] forced-colors:data-[active]:before:bg-[Highlight]',
-                'data-[drop]:after:absolute data-[drop]:after:inset-y-0 data-[drop]:after:w-0.5 data-[drop]:after:bg-primary data-[drop]:after:content-[""]',
-                'data-[drop=before]:after:-left-px data-[drop=after]:after:-right-px',
+                'hr-tab group/tab relative flex max-w-[220px] flex-none items-stretch text-dimmed',
+                'hover:text-fg',
+                'data-[active]:text-fg',
+                'data-[drop=before]:shadow-[inset_2px_0_0_var(--color-primary)] data-[drop=after]:shadow-[inset_-2px_0_0_var(--color-primary)]',
                 'data-[connection]:max-w-[300px]',
             )}
             data-active={active || undefined}
@@ -613,7 +612,7 @@ const RequestTab = memo(function RequestTab({
                 role="tab"
                 id={requestTabId(request.id)}
                 data-tab-id={request.id}
-                className="flex h-full min-w-0 items-center gap-1.5 border-0 bg-transparent pr-1 pl-2.5 text-[12.5px] text-inherit outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                className="flex h-full min-w-0 items-center gap-1.5 border-0 bg-transparent pr-1 pl-3 text-[13px] text-inherit outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                 aria-selected={active}
                 aria-controls={REQUEST_PANEL_ID}
                 aria-keyshortcuts={closable ? 'Delete' : undefined}
@@ -627,9 +626,7 @@ const RequestTab = memo(function RequestTab({
                 onFocus={() => onFocus(request.id)}
             >
                 <TabBadge item={request} />
-                <span className="truncate group-data-[active]/tab:font-semibold">
-                    {request.name}
-                </span>
+                <span className="truncate pr-0.5">{request.name}</span>
                 {request.status && <TabStatus status={request.status} />}
                 {unsaved && <VisuallyHidden>(unsaved changes)</VisuallyHidden>}
             </button>
@@ -646,7 +643,7 @@ const RequestTab = memo(function RequestTab({
                         // Close button and unsaved marker share one slot: the dot gives way to the close
                         // button on hover or focus, as in VS Code.
                         className={cx(
-                            'grid size-[18px] place-items-center border-0 bg-transparent p-0 text-inherit opacity-0 hover:bg-chrome-close-hover',
+                            'grid size-5 place-items-center rounded-sm border-0 bg-transparent p-0 text-inherit opacity-0 hover:bg-chrome-close-hover',
                             'group-hover/tab:opacity-100 group-focus-within/tab:opacity-100',
                             !unsaved && 'group-data-[active]/tab:opacity-100',
                         )}
@@ -655,7 +652,7 @@ const RequestTab = memo(function RequestTab({
                         title={closeShortcut ? `Close (${closeShortcut})` : 'Close'}
                         onClick={() => onClose(request.id)}
                     >
-                        <IconX size={13} aria-hidden />
+                        <IconX size={16} aria-hidden />
                     </button>
                 )}
             </span>

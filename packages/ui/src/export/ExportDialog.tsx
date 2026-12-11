@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconAlertTriangle, IconDownload } from '@tabler/icons-react';
+import { IconAlertTriangle, IconDownload } from '../icons';
 import { useEffect, useMemo, useState } from 'react';
 import { AppModal } from '../AppModal';
 import { downloadText } from '../exchange';

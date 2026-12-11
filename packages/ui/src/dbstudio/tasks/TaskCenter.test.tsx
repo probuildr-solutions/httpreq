@@ -7,6 +7,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import type { DbTaskSnapshot } from '@httpreq/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatDuration } from '../../format';
+import { usePreferences } from '../../preferences';
 import { DbManagerContext, type DbManagerApi } from '../db/useDbManager';
 import { TaskCenter } from './TaskCenter';
 import {
@@ -214,5 +215,25 @@ describe('the Background Tasks popup', () => {
         expect(db.taskAction).not.toHaveBeenCalled();
         expect(useTasks.getState().tasks['task0001']?.state).toBe('RUNNING');
         expect(screen.getByRole('button', { name: /1 running/ })).toBeTruthy();
+    });
+});
+
+describe('on a window with room for the side panel', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('opens the side panel instead of a popover, also when a task asks to be seen', () => {
+        vi.stubGlobal('matchMedia', () => ({
+            matches: true,
+            addEventListener: () => undefined,
+            removeEventListener: () => undefined,
+        }));
+        usePreferences.setState({ sidePanelVisible: false });
+        renderCenter();
+
+        act(() => setTaskCenterOpen(true));
+
+        expect(usePreferences.getState().sidePanelVisible).toBe(true);
+        expect(useTasks.getState().open).toBe(false);
+        expect(screen.queryByRole('dialog')).toBeNull();
     });
 });

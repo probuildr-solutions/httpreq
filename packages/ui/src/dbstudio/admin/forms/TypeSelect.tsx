@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconChevronDown } from '@tabler/icons-react';
+import { IconChevronDown } from '../../../icons';
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { findType, searchTypes, type DataTypeInfo } from '@httpreq/db-admin';
 import { Popover, cx } from '../../../kit';

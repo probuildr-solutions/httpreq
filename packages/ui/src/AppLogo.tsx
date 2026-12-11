@@ -6,7 +6,7 @@
 import { useId } from 'react';
 
 /**
- * The HttpReq mark: the "API" glyph on the violet-to-indigo tile. Kept in sync with the desktop
+ * The HttpReq mark: the "API" glyph on the soft black tile in white. Kept in sync with the desktop
  * icon master at `apps/desktop/build/icon.svg`.
  */
 export function AppLogo({ size = 18, title }: { size?: number; title?: string }) {
@@ -23,15 +23,15 @@ export function AppLogo({ size = 18, title }: { size?: number; title?: string })
         >
             <defs>
                 <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" stopColor="#845ef7" />
-                    <stop offset="1" stopColor="#4c6ef5" />
+                    <stop offset="0" stopColor="#3a3a3a" />
+                    <stop offset="1" stopColor="#1a1a1a" />
                 </linearGradient>
             </defs>
             <rect width="24" height="24" rx="5.5" fill={`url(#${gradient})`} />
             <g
                 transform="translate(12 12) scale(0.78) translate(-12 -12)"
                 fill="none"
-                stroke="#fff"
+                stroke="#ffffff"
                 strokeWidth="2.3"
                 strokeLinecap="round"
                 strokeLinejoin="round"

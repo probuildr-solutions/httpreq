@@ -24,4 +24,6 @@ export const Z_LAYERS = {
      * above everything else the user can have open.
      */
     hostKey: 400,
+    /** The full-window loader, over everything while a workspace is being swapped. */
+    loading: 500,
 } as const;

@@ -43,17 +43,20 @@ import { registerEditorIntelligence } from './editor/intelligence';
 
 loader.config({ monaco });
 
+// The built-in dark theme, on the app's soft black surfaces.
+monaco.editor.defineTheme('vs-dark', {
+    base: 'vs-dark',
+    inherit: true,
+    rules: [],
+    colors: {
+        'editor.background': '#1f1f1f',
+        'editor.lineHighlightBorder': '#333333',
+        'editorWidget.background': '#1a1a1a',
+    },
+});
+
 // Completion, hover, validation and highlighting for variables, JSON, XML and scripts.
 registerEditorIntelligence(monaco);
-
-// Monaco measures glyph widths once. The bundled monospace web font may finish loading after the
-// first editor mounts, so re-measure when it arrives to keep the cursor aligned with the text.
-if (typeof document !== 'undefined' && 'fonts' in document) {
-    void document.fonts
-        .load("13px 'JetBrains Mono'")
-        .then(() => monaco.editor.remeasureFonts())
-        .catch(() => undefined);
-}
 
 /**
  * Creates one editor off screen and disposes it. The first `editor.create` builds Monaco's

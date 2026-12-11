@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 import { useEffect } from 'react';
-import { IconX } from '@tabler/icons-react';
+import { IconX } from '../icons';
 import { cx } from './cx';
 import { notifications, useNotificationStore, type Entry } from './notificationStore';
 import type { Tone } from './tones';

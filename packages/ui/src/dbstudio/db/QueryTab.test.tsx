@@ -78,17 +78,17 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('the query toolbar while a statement runs', () => {
-    it('keeps Run, Run all and Stop in place and only changes which can be used', () => {
+    it('keeps Go, Run current and Stop in place and only changes which can be used', () => {
         render(
             <DbManagerContext.Provider value={manager}>
                 <QueryTab id={id} />
             </DbManagerContext.Provider>,
         );
-        const bar = screen.getByTestId('query-tab').firstElementChild as HTMLElement;
+        const bar = screen.getByRole('toolbar', { name: 'Query' });
         const labels = () =>
             Array.from(bar.querySelectorAll('button')).map((b) => b.textContent?.trim());
         const before = labels();
-        const run = screen.getByRole('button', { name: 'Run' });
+        const run = screen.getByRole('button', { name: 'Run current' });
         const stop = screen.getByRole('button', { name: 'Stop' });
         expect(run.hasAttribute('disabled')).toBe(false);
         expect(stop.hasAttribute('disabled')).toBe(true);
@@ -97,10 +97,10 @@ describe('the query toolbar while a statement runs', () => {
         expect(bar.className).not.toMatch(/flex-wrap/);
 
         act(() => patchQuery(id, { running: true }));
-        expect(screen.getByRole('button', { name: 'Run' })).toBe(run);
+        expect(screen.getByRole('button', { name: 'Run current' })).toBe(run);
         expect(screen.getByRole('button', { name: 'Stop' })).toBe(stop);
         expect(run.hasAttribute('disabled')).toBe(true);
-        expect(screen.getByRole('button', { name: 'Run all' }).hasAttribute('disabled')).toBe(true);
+        expect(screen.getByRole('button', { name: 'Go' }).hasAttribute('disabled')).toBe(true);
         expect(stop.hasAttribute('disabled')).toBe(false);
         expect(labels()).toEqual(before);
     });

@@ -11,7 +11,7 @@ import {
     IconPlus,
     IconTrash,
     IconVariable,
-} from '@tabler/icons-react';
+} from '../icons';
 import { useMemo } from 'react';
 import { confirmAction } from '../confirm';
 import { useWorkbenchStore } from '../store';

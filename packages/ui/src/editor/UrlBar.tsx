@@ -11,7 +11,7 @@ import {
     IconDots,
     IconSend,
     IconTerminal2,
-} from '@tabler/icons-react';
+} from '../icons';
 import type { ReactNode, Ref } from 'react';
 import {
     HTTP_METHODS,

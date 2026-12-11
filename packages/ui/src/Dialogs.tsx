@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconLayoutColumns, IconLayoutRows } from '@tabler/icons-react';
+import { IconLayoutColumns, IconLayoutRows } from './icons';
 import { Fragment, useEffect, useState } from 'react';
 import {
     DOCUMENTATION_URL,

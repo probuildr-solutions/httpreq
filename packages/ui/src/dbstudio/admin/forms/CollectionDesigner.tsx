@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconChevronRight, IconListTree, IconPlus } from '@tabler/icons-react';
+import { IconChevronRight, IconListTree, IconPlus } from '../../../icons';
 import { useMemo, useState } from 'react';
 import {
     BSON_TYPES,

@@ -11,6 +11,7 @@ import { defaultCodegen } from '@httpreq/codegen';
 import { createEmptyRequest, createGrpcConfig, type HttpRequest } from '@httpreq/shared';
 import { createWorkspace } from '@httpreq/workspace';
 import { defaultPreferences, usePreferences } from '../preferences';
+import { useSidePanel } from '../sidePanelStore';
 import { useWorkbenchStore } from '../store';
 import { CodeGenerationButton } from './CodeGenerationButton';
 import { CodeGenerationPanel } from './CodeGenerationPanel';
@@ -172,6 +173,20 @@ describe('CodeGenerationButton', () => {
             </>
         );
     }
+
+    it('opens the side panel on its Code tab where the window has room for one', () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: true }));
+        usePreferences.setState({ sidePanelVisible: false });
+        useSidePanel.setState({ tab: 'history' });
+        render(<Harness />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Generate code' }));
+
+        expect(usePreferences.getState().sidePanelVisible).toBe(true);
+        expect(useSidePanel.getState().tab).toBe('code');
+        expect(screen.queryByRole('dialog', { name: 'Code generation' })).not.toBeInTheDocument();
+        vi.unstubAllGlobals();
+    });
 
     it('opens a popover from the button and closes it again', async () => {
         render(<Harness />);

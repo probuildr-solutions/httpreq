@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconShieldLock } from '@tabler/icons-react';
+import { IconShieldLock } from '../icons';
 import { useState } from 'react';
 import {
     SCRIPT_STAGES,

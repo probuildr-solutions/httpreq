@@ -19,6 +19,7 @@ import type { ExplorerRow } from '../db/explorerRows';
 import { useDbManager } from '../db/useDbManager';
 import { closeAdminDialog, useAdminDialog } from './dialogStore';
 import { RunStatementsDialog } from './RunStatementsDialog';
+import { CreateDatabaseDialog, DatabaseOperationsDialog } from './server/DatabaseDialogs';
 import { ExportDialog, ImportDialog, ScriptDialog } from '../tasks/TransferDialogs';
 
 /** Draws whichever dialog the explorer's menus asked for. */
@@ -32,6 +33,7 @@ export function AdminDialogs() {
                 title={dialog.title}
                 description={dialog.description}
                 statements={dialog.statements}
+                display={dialog.display}
                 profileId={dialog.profileId}
                 confirmLabel={dialog.confirmLabel}
                 danger={dialog.danger}
@@ -45,6 +47,10 @@ export function AdminDialogs() {
         );
     }
     if (dialog.kind === 'routine') return <ExecuteRoutineDialog row={dialog.row} />;
+    if (dialog.kind === 'createDatabase')
+        return <CreateDatabaseDialog profileId={dialog.profileId} />;
+    if (dialog.kind === 'databaseOps')
+        return <DatabaseOperationsDialog profileId={dialog.profileId} target={dialog.target} />;
     if (dialog.kind === 'export')
         return <ExportDialog profileId={dialog.profileId} source={dialog.source} />;
     if (dialog.kind === 'import')

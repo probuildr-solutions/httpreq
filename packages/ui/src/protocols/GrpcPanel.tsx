@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconFilePlus, IconTrash, IconWand } from '@tabler/icons-react';
+import { IconFilePlus, IconTrash, IconWand } from '../icons';
 import { useMemo, useState } from 'react';
 import { describeProto, sampleRequestJson } from '@httpreq/api-client';
 import {

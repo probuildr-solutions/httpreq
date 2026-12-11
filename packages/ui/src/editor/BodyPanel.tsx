@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconFile, IconUpload, IconWand } from '@tabler/icons-react';
+import { IconFile, IconUpload, IconWand } from '../icons';
 import type { editor } from 'monaco-editor';
 import { useMemo, useRef } from 'react';
 import {

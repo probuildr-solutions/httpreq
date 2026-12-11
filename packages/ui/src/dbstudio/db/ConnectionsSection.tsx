@@ -3,13 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import {
-    IconChevronDown,
-    IconChevronRight,
-    IconPlus,
-    IconSearch,
-    IconX,
-} from '@tabler/icons-react';
+import { IconChevronDown, IconChevronRight, IconPlus, IconSearch, IconX } from '../../icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TREE_ROW_HEIGHT, TreeRowActions, TreeRowMenuButton } from '../TreeRowActions';
 import { ActionIcon, Menu, StatusDot, Text, Tooltip, UnstyledButton, cx } from '../../kit';
@@ -19,9 +13,12 @@ import { buildRows, type ExplorerRow } from './explorerRows';
 import { ObjectIcon, type ObjectKind } from '../icons';
 import { openConnectionDialog } from './connectionDialogStore';
 import { useProfiles } from './profiles';
-import { useLive } from './queryStore';
+import { useLive, useQueries } from './queryStore';
 import { quoteName, startOfQuery } from './engines';
 import { useExplorerActions } from './explorerActions';
+import { useAdmin } from '../admin/adminStore';
+import { showOpenTable } from '../admin/tableSections';
+import { useStudioStore } from '../studioStore';
 import { useDbManager } from './useDbManager';
 
 /** The icon kind of an explorer row. */
@@ -71,6 +68,8 @@ const qualifiedName = (engine: string, row: ExplorerRow): string => {
 /** The connections tree: saved servers, and under a connected one its databases and their objects. */
 export function ConnectionsSection() {
     const manager = useDbManager();
+    const actions = useExplorerActions();
+    const working = useWorkingIn();
     const profiles = useProfiles((state) => state.profiles);
     const status = useLive((state) => state.status);
     const meta = useLive((state) => state.meta);
@@ -212,14 +211,28 @@ export function ConnectionsSection() {
                             <TreeRow
                                 key={row.key}
                                 row={row}
+                                selected={isWorkingIn(row, working)}
+                                // A database (a schema, for PostgreSQL) opens on a single click.
+                                onSelect={
+                                    holdsTables(row)
+                                        ? () => actions.openDatabase(row)
+                                        : isSqlTable(row)
+                                          ? () => {
+                                                const name = row.table ?? row.label;
+                                                if (!showOpenTable({ ...row, name }))
+                                                    actions.openData(row);
+                                            }
+                                          : undefined
+                                }
                                 onToggle={() => manager.toggle(row)}
                                 onOpen={() => {
                                     if (row.kind === 'connection') {
                                         if (row.status === 'connected') manager.toggle(row);
                                         else void manager.connect(row.profileId);
-                                    } else if (row.kind === 'table' || row.kind === 'view')
-                                        void manager.openTable(row);
-                                    else if (row.expandable) manager.toggle(row);
+                                    } else if (row.kind === 'table' || row.kind === 'view') {
+                                        // A SQL table has already opened on the first click.
+                                        if (!isSqlTable(row)) void manager.openTable(row);
+                                    } else if (row.expandable) manager.toggle(row);
                                     else if (
                                         row.kind === 'routine' ||
                                         row.kind === 'trigger' ||
@@ -243,13 +256,57 @@ export function ConnectionsSection() {
     );
 }
 
+/** The rows a table's screen opens for. */
+const isSqlTable = (row: ExplorerRow) =>
+    (row.engine === 'mysql' || row.engine === 'postgresql') &&
+    (row.kind === 'table' || row.kind === 'view');
+
+/** The rows the database screen opens for: where tables live in a relational server. */
+const holdsTables = (row: ExplorerRow) =>
+    (row.engine === 'mysql' && row.kind === 'database') ||
+    (row.engine === 'postgresql' && row.kind === 'schema');
+
+interface Working {
+    profileId: string | null;
+    database?: string | null;
+    schema?: string | null;
+    /** The table, when the tab is about one. */
+    name?: string;
+}
+
+/** Whether the active tab works in this database or schema. */
+const isWorkingIn = (row: ExplorerRow, working: Working | undefined) => {
+    if (!working?.database || row.profileId !== working.profileId) return false;
+    if (row.database !== working.database) return false;
+    if (row.kind === 'table' || row.kind === 'view')
+        return (
+            (row.table ?? row.label) === working.name &&
+            (row.schema ?? '') === (working.schema ?? '')
+        );
+    return working.schema
+        ? row.kind === 'schema' && row.schema === working.schema
+        : row.kind === 'database';
+};
+
+/** The database and schema the active tab, of any kind, is about. */
+function useWorkingIn(): Working | undefined {
+    const activeId = useStudioStore((state) => state.activeId);
+    const admin = useAdmin((state) => (activeId ? state.tabs[activeId] : undefined));
+    const query = useQueries((state) => (activeId ? state.tabs[activeId] : undefined));
+    return admin ?? query;
+}
+
 function TreeRow({
     row,
     onToggle,
     onOpen,
     menu,
+    selected,
+    onSelect,
 }: {
     row: ExplorerRow;
+    selected?: boolean;
+    onSelect?: () => void;
     onToggle: () => void;
     onOpen: () => void;
     menu: React.ReactNode;
@@ -260,7 +317,12 @@ function TreeRow({
                 role="treeitem"
                 aria-level={row.depth + 1}
                 aria-expanded={row.expandable ? row.expanded : undefined}
-                className={cx('group flex items-center rounded-sm hover:bg-hover', TREE_ROW_HEIGHT)}
+                aria-selected={selected}
+                className={cx(
+                    'group flex items-center rounded-sm hover:bg-hover',
+                    selected && 'bg-pressed font-semibold hover:bg-pressed',
+                    TREE_ROW_HEIGHT,
+                )}
                 style={{ paddingLeft: row.depth * 12 }}
             >
                 <UnstyledButton
@@ -285,7 +347,10 @@ function TreeRow({
                         row.loading && 'text-dimmed',
                     )}
                     onDoubleClick={onOpen}
-                    onClick={() => row.kind === 'connection' && !row.expandable && onOpen()}
+                    onClick={() => {
+                        if (row.kind === 'connection' && !row.expandable) onOpen();
+                        else onSelect?.();
+                    }}
                     title={row.detail ? `${row.label} · ${row.detail}` : row.label}
                 >
                     {row.kind === 'connection' ? (
@@ -332,6 +397,7 @@ function RowMenu({
     const isTable = row.kind === 'table';
     const isView = row.kind === 'view';
     const mongo = engine === 'mongodb';
+    const relational = engine === 'mysql' || engine === 'postgresql';
     const refresh = (
         <Menu.Item onClick={() => manager.refreshRow(row)}>
             {row.kind === 'connection' ? 'Refresh server' : 'Refresh'}
@@ -351,6 +417,26 @@ function RowMenu({
                                     New query
                                 </Menu.Item>
                                 {refresh}
+                                {relational && (
+                                    <>
+                                        <Menu.Divider />
+                                        <Menu.Item onClick={() => actions.openServer(row)}>
+                                            Server administration…
+                                        </Menu.Item>
+                                        <Menu.Item onClick={() => actions.openServer(row, 'users')}>
+                                            Users and privileges…
+                                        </Menu.Item>
+                                        <Menu.Item
+                                            onClick={() => actions.openServer(row, 'processes')}
+                                        >
+                                            Processes…
+                                        </Menu.Item>
+                                        <Menu.Item onClick={() => actions.createDatabase(row)}>
+                                            New database…
+                                        </Menu.Item>
+                                        <Menu.Divider />
+                                    </>
+                                )}
                                 <Menu.Item onClick={() => void manager.disconnect(row.profileId)}>
                                     Disconnect
                                 </Menu.Item>
@@ -374,6 +460,11 @@ function RowMenu({
                 )}
                 {(row.kind === 'database' || row.kind === 'schema') && (
                     <>
+                        {holdsTables(row) && (
+                            <Menu.Item onClick={() => actions.openDatabase(row)}>
+                                {row.kind === 'schema' ? 'Open schema' : 'Open database'}
+                            </Menu.Item>
+                        )}
                         <Menu.Item
                             onClick={() =>
                                 manager.newQuery(
@@ -386,6 +477,18 @@ function RowMenu({
                             New query
                         </Menu.Item>
                         {refresh}
+                        {relational && (
+                            <Menu.Item onClick={() => actions.databaseOperations(row)}>
+                                {row.kind === 'schema'
+                                    ? 'Schema operations…'
+                                    : 'Database operations…'}
+                            </Menu.Item>
+                        )}
+                        {engine === 'postgresql' && row.kind === 'database' && (
+                            <Menu.Item onClick={() => actions.newSchema(row)}>
+                                New schema…
+                            </Menu.Item>
+                        )}
                         <Menu.Divider />
                         {can.supportsTableDesigner && (
                             <Menu.Item onClick={() => actions.newTable(row)}>New table…</Menu.Item>
@@ -486,6 +589,11 @@ function RowMenu({
                         {isTable && can.supportsTableDesigner && (
                             <Menu.Item onClick={() => actions.design(row)}>
                                 Edit structure…
+                            </Menu.Item>
+                        )}
+                        {isTable && relational && (
+                            <Menu.Item onClick={() => actions.tableOperations(row)}>
+                                Operations…
                             </Menu.Item>
                         )}
                         {isTable && can.supportsIndexes && (

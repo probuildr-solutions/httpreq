@@ -14,7 +14,7 @@ import { MONO_FONT_FAMILY } from '../theme';
  */
 export const BASE_EDITOR_OPTIONS: editor.IStandaloneEditorConstructionOptions = {
     minimap: { enabled: false },
-    fontSize: 13,
+    fontSize: 14,
     fontFamily: MONO_FONT_FAMILY,
     scrollBeyondLastLine: false,
     automaticLayout: true,
@@ -24,6 +24,9 @@ export const BASE_EDITOR_OPTIONS: editor.IStandaloneEditorConstructionOptions = 
     detectIndentation: false,
     lineNumbersMinChars: 3,
     renderLineHighlight: 'line',
+    smoothScrolling: true,
+    cursorSmoothCaretAnimation: 'on',
+    cursorBlinking: 'smooth',
     // The scrollbar track stays out of the way of a compact panel.
     scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
 };

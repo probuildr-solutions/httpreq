@@ -37,23 +37,13 @@ const FIRST_PANE =
 const SECOND_PANE =
     'flex min-h-0 min-w-0 flex-[1_1_0] flex-col overflow-hidden group-data-[dragging]/split:pointer-events-none';
 
-/**
- * The splitter is a 1px line with a wider invisible hit area (`before`) and an accent line
- * (`after`) shown on hover, drag and keyboard focus.
- */
+/** The splitter is a ruled resize bar (see `.hr-sash`). */
 const SPLITTER = [
-    'relative z-[5] flex-none touch-none bg-line outline-none',
-    'before:absolute before:content-[""] after:absolute after:bg-primary after:opacity-0 after:transition-opacity after:duration-120 after:content-[""]',
-    'hover:after:opacity-70 hover:after:delay-250',
-    'focus-visible:after:opacity-100 focus-visible:after:delay-0 group-data-[dragging]/split:after:opacity-100 group-data-[dragging]/split:after:delay-0',
+    'hr-sash relative z-[5] flex-none touch-none border-line bg-chrome outline-none',
     // Side by side: a vertical bar.
-    'group-data-[layout=right]/split:basis-px group-data-[layout=right]/split:cursor-col-resize',
-    'group-data-[layout=right]/split:before:-inset-x-[5px] group-data-[layout=right]/split:before:inset-y-0',
-    'group-data-[layout=right]/split:after:-inset-x-px group-data-[layout=right]/split:after:inset-y-0',
+    'group-data-[layout=right]/split:basis-1.5 group-data-[layout=right]/split:cursor-col-resize group-data-[layout=right]/split:border-x',
     // Stacked: a horizontal bar.
-    'group-data-[layout=bottom]/split:basis-px group-data-[layout=bottom]/split:cursor-row-resize',
-    'group-data-[layout=bottom]/split:before:-inset-y-[5px] group-data-[layout=bottom]/split:before:inset-x-0',
-    'group-data-[layout=bottom]/split:after:-inset-y-px group-data-[layout=bottom]/split:after:inset-x-0',
+    'group-data-[layout=bottom]/split:basis-1.5 group-data-[layout=bottom]/split:cursor-row-resize group-data-[layout=bottom]/split:border-y',
 ].join(' ');
 
 /**
@@ -178,6 +168,7 @@ export function SplitPane({
                 role="separator"
                 tabIndex={0}
                 className={SPLITTER}
+                data-axis={horizontal ? 'column' : 'row'}
                 aria-label={label}
                 aria-controls={firstId}
                 // A vertical bar splits side-by-side panes; a horizontal bar splits stacked panes.

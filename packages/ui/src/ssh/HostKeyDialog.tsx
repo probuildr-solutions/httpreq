@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconAlertTriangle, IconShieldQuestion } from '@tabler/icons-react';
+import { IconAlertTriangle, IconShieldQuestion } from '../icons';
 import { AppModal } from '../AppModal';
 import { Z_LAYERS } from '../zLayers';
 import { useSsh } from './useSsh';

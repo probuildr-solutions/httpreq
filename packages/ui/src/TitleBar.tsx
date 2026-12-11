@@ -2,7 +2,18 @@
  * Copyright (c) 2026 Yamatri Reddy
  * SPDX-License-Identifier: GPL-3.0-only
  */
-import { IconMenu2, IconMoon, IconSettings, IconSun, IconX } from '@tabler/icons-react';
+import {
+    IconLayoutColumns,
+    IconLayoutRows,
+    IconLayoutSidebarLeftCollapse,
+    IconLayoutSidebarLeftExpand,
+    IconLayoutSidebarRight,
+    IconLayoutSidebarRightFilled,
+    IconMenu2,
+    IconMoon,
+    IconSun,
+    IconX,
+} from './icons';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { DesktopBridge, DesktopWindowState } from '@httpreq/shared';
 import { AppLogo } from './AppLogo';
@@ -11,7 +22,6 @@ import { ActionIcon, Tooltip, UnstyledButton, cx, useComputedColorScheme } from 
 import { MenuBar, type MenuDefinition } from './MenuBar';
 
 interface Props {
-    title: string;
     /** Centred in the bar, independently of what sits on either side: the workspace switcher. */
     center?: ReactNode;
     menus: MenuDefinition[];
@@ -106,7 +116,6 @@ function WindowControls({ desktop, state }: { desktop: DesktopBridge; state: Des
  * buttons cannot wrap, so anything narrower would spill over the centre.
  */
 export function TitleBar({
-    title,
     center,
     menus,
     commands,
@@ -129,7 +138,30 @@ export function TitleBar({
     }, [desktop]);
 
     const toggleTheme = commands['view.toggle-theme'];
-    const settings = commands['tools.settings'];
+    const sidebar = commands['view.toggle-sidebar'];
+    const sidePanel = commands['view.toggle-side-panel'];
+    const responseRight = !!commands['view.response-right']?.checked;
+    const moveResponse = commands[responseRight ? 'view.response-bottom' : 'view.response-right'];
+    const layoutToggles = [
+        {
+            label: 'Toggle sidebar',
+            command: sidebar,
+            pressed: !!sidebar?.checked,
+            icon: sidebar?.checked ? IconLayoutSidebarLeftCollapse : IconLayoutSidebarLeftExpand,
+        },
+        {
+            label: 'Toggle response position',
+            command: moveResponse,
+            pressed: undefined,
+            icon: responseRight ? IconLayoutColumns : IconLayoutRows,
+        },
+        {
+            label: 'Toggle side panel',
+            command: sidePanel,
+            pressed: !!sidePanel?.checked,
+            icon: sidePanel?.checked ? IconLayoutSidebarRightFilled : IconLayoutSidebarRight,
+        },
+    ];
     const about = commands['help.about'];
 
     return (
@@ -179,17 +211,6 @@ export function TitleBar({
                         altKeyNavigation={!!desktop}
                     />
                 )}
-                {/*
-                  The workspace name is in the centre zone, so the title reads from the left of it.
-                  It takes whatever the left zone has left over and truncates; `w-0` keeps it out
-                  of that zone's minimum width, so a long tab name can never push the centre off.
-                */}
-                <div
-                    className="w-0 min-w-0 flex-auto self-center overflow-hidden px-2.5 text-xs text-ellipsis whitespace-nowrap opacity-80 max-md:hidden"
-                    title={title}
-                >
-                    {title}
-                </div>
             </div>
 
             {center && (
@@ -199,7 +220,25 @@ export function TitleBar({
             )}
 
             <div className="flex min-w-min flex-[1_1_0] items-stretch justify-end gap-0.5">
-                <div className="flex items-stretch">
+                <div className="flex items-center">
+                    {layoutToggles.map(
+                        ({ label, command, pressed, icon: Glyph }) =>
+                            command && (
+                                <Tooltip key={label} label={label}>
+                                    <ActionIcon
+                                        variant="subtle"
+                                        color="gray"
+                                        size="md"
+                                        className="max-md:hidden"
+                                        aria-label={label}
+                                        aria-pressed={pressed}
+                                        onClick={command.run}
+                                    >
+                                        <Glyph size={16} />
+                                    </ActionIcon>
+                                </Tooltip>
+                            ),
+                    )}
                     {toggleTheme && (
                         <Tooltip label="Toggle color scheme">
                             <ActionIcon
@@ -214,19 +253,6 @@ export function TitleBar({
                                 ) : (
                                     <IconMoon size={17} />
                                 )}
-                            </ActionIcon>
-                        </Tooltip>
-                    )}
-                    {settings && (
-                        <Tooltip label="Settings">
-                            <ActionIcon
-                                variant="subtle"
-                                size={34}
-                                className="h-auto! rounded-none"
-                                aria-label="Settings"
-                                onClick={settings.run}
-                            >
-                                <IconSettings size={17} />
                             </ActionIcon>
                         </Tooltip>
                     )}

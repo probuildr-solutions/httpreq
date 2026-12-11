@@ -9,8 +9,21 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+    alterDatabaseSql,
+    alterTableOptionsSql,
     alterTableSql,
     callStatements,
+    copyTableSql,
+    createDatabaseSql,
+    createUserSql,
+    dropDatabaseSql,
+    dropUserSql,
+    grantSql,
+    maintenanceSql,
+    readQuery,
+    revokeSql,
+    showGrantsSql,
+    versionAtLeast,
     createIndexSql,
     createRoutineSql,
     createTableSql,
@@ -673,5 +686,106 @@ describe('export and import against MySQL', () => {
         ]);
         expect(process.memoryUsage().heapUsed - before).toBeLessThan(300 * 1024 * 1024);
         await runAll(['DROP TABLE big_dst', 'DROP TABLE big_src']);
+    });
+});
+
+describe('server administration against MySQL', () => {
+    const columnsOf = async (sql: string) => {
+        const events = await run(sql);
+        return events.find((e) => e.kind === 'columns')?.columns.map((c) => c.name.toLowerCase());
+    };
+
+    live('every read query the administration screens use runs and answers', async () => {
+        await run('DROP TABLE IF EXISTS a_probe');
+        await run('CREATE TABLE a_probe (id INT PRIMARY KEY)');
+        for (const query of [
+            'databases',
+            'users',
+            'variables',
+            'status',
+            'engines',
+            'charsets',
+            'collations',
+            'probe',
+        ] as const) {
+            expect(await columnsOf(readQuery('mysql', query)!), query).toBeTruthy();
+        }
+        expect(await columnsOf(readQuery('mysql', 'databases')!)).toEqual([
+            'name',
+            'charset',
+            'collation',
+            'tables',
+            'bytes',
+        ]);
+        const rows = await rowsOf(readQuery('mysql', 'tableStatus', { database: 'shop' })!);
+        expect(rows.some((row) => row[0] === 'a_probe')).toBe(true);
+        await run('DROP TABLE a_probe');
+    });
+
+    live('creates, alters and drops a database', async () => {
+        const charsetOf = async () =>
+            (
+                await rowsOf(
+                    "SELECT DEFAULT_CHARACTER_SET_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = 'adm_db'",
+                )
+            )[0]![0];
+        await run('DROP DATABASE IF EXISTS adm_db');
+        await run(createDatabaseSql(mysqlDialect, { name: 'adm_db', charset: 'latin1' }));
+        expect(await charsetOf()).toBe('latin1');
+        await runAll(alterDatabaseSql(mysqlDialect, 'adm_db', { charset: 'utf8mb4' }));
+        expect(await charsetOf()).toBe('utf8mb4');
+        await run(dropDatabaseSql(mysqlDialect, 'adm_db'));
+        expect(
+            await rowsOf("SELECT 1 FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = 'adm_db'"),
+        ).toHaveLength(0);
+    });
+
+    live('creates an account, grants and revokes, and drops it', async () => {
+        const user = { name: 'adm_user', host: '%' };
+        await run("DROP USER IF EXISTS 'adm_user'@'%'");
+        await run(createUserSql(mysqlDialect, { ...user, password: "p'ass" }).sql);
+        const scope = { level: 'database', database: 'shop', grantee: user } as const;
+        await run(grantSql(mysqlDialect, { ...scope, privileges: ['SELECT', 'INSERT'] }));
+        const granted = (await rowsOf(showGrantsSql(mysqlDialect, user))).map((r) => String(r[0]));
+        expect(granted.join('\n')).toMatch(/GRANT SELECT, INSERT ON `shop`\.\*/);
+        await run(revokeSql(mysqlDialect, { ...scope, privileges: ['INSERT'] }));
+        const after = (await rowsOf(showGrantsSql(mysqlDialect, user))).map((r) => String(r[0]));
+        expect(after.join('\n')).not.toMatch(/INSERT/);
+        await run(dropUserSql(mysqlDialect, user));
+    });
+
+    live('copies, changes the options of, and maintains a table', async () => {
+        await runAll([
+            'DROP TABLE IF EXISTS a_src',
+            'DROP TABLE IF EXISTS a_copy',
+            'CREATE TABLE a_src (id INT PRIMARY KEY AUTO_INCREMENT, v VARCHAR(10))',
+            "INSERT INTO a_src (v) VALUES ('a'), ('b')",
+        ]);
+        const src = { database: 'shop', name: 'a_src' };
+        await runAll(
+            copyTableSql(
+                mysqlDialect,
+                src,
+                { database: 'shop', name: 'a_copy' },
+                { structure: true, data: true },
+            ),
+        );
+        expect(await rowsOf('SELECT COUNT(*) FROM a_copy')).toEqual([[2]]);
+        await runAll(
+            alterTableOptionsSql(mysqlDialect, src, { comment: 'adm', autoIncrement: 100 }),
+        );
+        const comment = await rowsOf(
+            "SELECT TABLE_COMMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_NAME = 'a_src'",
+        );
+        expect(comment[0]![0]).toBe('adm');
+        for (const op of ['analyze', 'check', 'checksum'] as const) {
+            await runAll(maintenanceSql(mysqlDialect, op, [src]));
+        }
+        await runAll(['DROP TABLE a_src', 'DROP TABLE a_copy']);
+    });
+
+    live('reports a version the capability checks can compare', async () => {
+        const [row] = await rowsOf('SELECT VERSION()');
+        expect(versionAtLeast(String(row![0]), '5.7.0')).toBe(true);
     });
 });

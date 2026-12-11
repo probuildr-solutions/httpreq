@@ -14,7 +14,7 @@ import {
     IconRefresh,
     IconTrash,
     IconX,
-} from '@tabler/icons-react';
+} from '../../icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     FILTER_OPERATORS,
@@ -52,6 +52,7 @@ import { useProfiles } from '../db/profiles';
 import { useDbManager } from '../db/useDbManager';
 import { useDbStudio } from '../useDbStudio';
 import { patchAdmin, useAdmin } from './adminStore';
+import type { TableIntent } from './tableSections';
 import {
     cellToSqlValue,
     editText,
@@ -386,6 +387,19 @@ export function TableBrowser({ id }: { id: string }) {
         setActive({ row, column: Math.max(0, first) });
         setSelected(new Set([row]));
     };
+
+    // What the Search or Insert tab of the table asked for. A new row waits for the page of rows,
+    // because loading one discards staged changes.
+    const intent = tab?.state.intent as TableIntent | undefined;
+    const readyForRow = !loading && data !== null && columns.length > 0;
+    useEffect(() => {
+        if (!intent || (intent === 'insert' && !readyForRow)) return;
+        patchAdmin(id, (t) => ({ state: { ...t.state, intent: undefined } }));
+        if (intent === 'search') setShowFilters(true);
+        else insertRow();
+        // `insertRow` is new on every render; the request is cleared before it runs.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [id, intent, readyForRow]);
 
     const deleteSelected = () => {
         if (selected.size === 0) return;
@@ -895,7 +909,7 @@ export function TableBrowser({ id }: { id: string }) {
                 )}
             </div>
 
-            <div className="box-border flex h-8 flex-none items-center gap-2 border-t border-line bg-chrome px-2 text-xs text-dimmed">
+            <div className="hr-db-footer box-border flex h-7 flex-none items-center gap-2 border-t border-line bg-chrome px-2 text-xs text-dimmed">
                 <ActionIcon
                     size="xs"
                     variant="subtle"

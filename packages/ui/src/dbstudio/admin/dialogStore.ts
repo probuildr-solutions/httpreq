@@ -17,6 +17,8 @@ export type AdminDialog =
           title: string;
           description?: string;
           statements: string[];
+          /** Shown instead of the statements when they hold a secret. */
+          display?: string[];
           profileId: string;
           confirmLabel?: string;
           danger?: boolean;
@@ -24,6 +26,13 @@ export type AdminDialog =
           onDone?: () => void;
       }
     | { kind: 'routine'; row: ExplorerRow }
+    | { kind: 'createDatabase'; profileId: string }
+    | {
+          kind: 'databaseOps';
+          profileId: string;
+          /** A database (MySQL, PostgreSQL) or a schema (PostgreSQL). */
+          target: { kind: 'database' | 'schema'; database?: string; schema?: string };
+      }
     | {
           kind: 'export';
           profileId: string;

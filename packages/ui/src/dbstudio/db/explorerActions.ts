@@ -7,6 +7,7 @@ import { useMemo } from 'react';
 import {
     alterViewSql,
     capabilitiesOf,
+    createSchemaSql,
     createViewTemplate,
     dialectOf,
     dropCollectionStatement,
@@ -28,7 +29,7 @@ import {
     type ObjectName,
 } from '@httpreq/db-admin';
 import { notifications } from '../../kit';
-import { openAdminTab, type AdminKind } from '../admin/adminStore';
+import { openAdminTab, patchAdmin, type AdminKind } from '../admin/adminStore';
 import {
     newCollectionModel,
     newEventModel,
@@ -54,6 +55,10 @@ import { useDbManager } from './useDbManager';
 export interface ExplorerActions {
     capabilities: (row: ExplorerRow) => DatabaseCapabilities;
     openData: (row: ExplorerRow) => void;
+    /** The tables of a database or schema, with the form that adds one. */
+    openDatabase: (row: ExplorerRow) => void;
+    /** A table's structure, to read. */
+    structure: (row: ExplorerRow) => void;
     design: (row: ExplorerRow) => void;
     newTable: (row: ExplorerRow) => void;
     relationships: (row: ExplorerRow) => void;
@@ -71,6 +76,14 @@ export interface ExplorerActions {
     editValidation: (row: ExplorerRow) => Promise<void>;
     exportData: (row: ExplorerRow) => void;
     importData: (row: ExplorerRow) => void;
+    /** Opens server administration, at a section (databases, users, status, variables, processes…). */
+    openServer: (row: ExplorerRow, section?: string) => void;
+    createDatabase: (row: ExplorerRow) => void;
+    /** Properties and maintenance of a database or schema. */
+    databaseOperations: (row: ExplorerRow) => void;
+    /** Rename, move, copy, options and maintenance of a table. */
+    tableOperations: (row: ExplorerRow) => void;
+    newSchema: (row: ExplorerRow) => void;
 }
 
 const nameOf = (row: ExplorerRow, name: string): ObjectName => ({
@@ -88,7 +101,7 @@ export function useExplorerActions(): ExplorerActions {
             profiles.find((p) => p.id === row.profileId)?.settings.engine ?? row.engine;
 
         const open = (
-            kind: 'table' | 'design' | 'er' | 'documents' | 'indexes' | 'triggers',
+            kind: 'table' | 'design' | 'er' | 'documents' | 'indexes' | 'triggers' | 'operations',
             row: ExplorerRow,
             title: string,
             name?: string,
@@ -203,10 +216,34 @@ export function useExplorerActions(): ExplorerActions {
         const actions: ExplorerActions = {
             capabilities: (row) => capabilitiesOf(engineOf(row)),
 
+            openDatabase: (row) => {
+                openAdminTab({
+                    kind: 'database',
+                    title: row.schema ?? row.database ?? row.label,
+                    profileId: row.profileId,
+                    database: row.database,
+                    schema: row.schema,
+                });
+            },
             openData: (row) => {
                 const table = row.table ?? row.label;
                 if (engineOf(row) === 'mongodb') open('documents', row, table, table);
-                else open('table', row, table, table);
+                else {
+                    const id = open('table', row, table, table);
+                    if ((row.objectKind ?? row.kind) === 'view')
+                        patchAdmin(id, (t) => ({ state: { ...t.state, isView: true } }));
+                }
+            },
+            structure: (row) => {
+                const table = row.table ?? row.label;
+                openAdminTab({
+                    kind: 'structure',
+                    title: table,
+                    profileId: row.profileId,
+                    database: row.database,
+                    schema: row.schema,
+                    name: table,
+                });
             },
             design: (row) => {
                 const table = row.table ?? row.label;
@@ -477,6 +514,45 @@ export function useExplorerActions(): ExplorerActions {
                                   name: row.table ?? row.label,
                               }
                             : undefined,
+                }),
+
+            openServer: (row, section) => {
+                const profile = profiles.find((p) => p.id === row.profileId);
+                const id = openAdminTab({
+                    kind: 'server',
+                    title: `Server · ${profile?.name ?? row.label}`,
+                    profileId: row.profileId,
+                });
+                if (section) patchAdmin(id, (tab) => ({ state: { ...tab.state, section } }));
+            },
+            createDatabase: (row) =>
+                openAdminDialog({ kind: 'createDatabase', profileId: row.profileId }),
+            databaseOperations: (row) =>
+                openAdminDialog({
+                    kind: 'databaseOps',
+                    profileId: row.profileId,
+                    target:
+                        row.kind === 'schema'
+                            ? { kind: 'schema', database: row.database, schema: row.schema }
+                            : { kind: 'database', database: row.database },
+                }),
+            tableOperations: (row) => {
+                const table = row.table ?? row.label;
+                open('operations', row, `${table} (operations)`, table);
+            },
+            newSchema: (row) =>
+                openAdminDialog({
+                    kind: 'prompt',
+                    title: 'New schema',
+                    label: 'Name',
+                    confirmLabel: 'Preview',
+                    onSubmit: (value) =>
+                        confirmStatements(
+                            row,
+                            `Create schema ${value}`,
+                            [createSchemaSql(dialectOf(engineOf(row)), value)],
+                            { confirmLabel: 'Create' },
+                        ),
                 }),
 
             editValidation: async (row) => {

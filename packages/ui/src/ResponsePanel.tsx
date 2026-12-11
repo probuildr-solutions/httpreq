@@ -3,20 +3,14 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import {
-    IconBraces,
-    IconClock,
-    IconDatabase,
-    IconDownload,
-    IconSearch,
-    IconWaveSine,
-} from '@tabler/icons-react';
+import { IconBraces, IconClock, IconDatabase, IconDownload, IconWaveSine } from './icons';
 import {
     lazy,
     Suspense,
     useCallback,
     useEffect,
     useMemo,
+    useRef,
     useState,
     type KeyboardEvent,
 } from 'react';
@@ -26,11 +20,11 @@ import { formatBytes } from './attachments';
 import { BinaryView } from './BinaryView';
 import { EditorLoading } from './editor/EditorLoading';
 import { downloadBytes } from './exchange';
+import { DEFAULT_FIND_OPTIONS } from './findPattern';
 import { prettyBody, WORKER_FORMAT_THRESHOLD } from './prettyBody';
 import { prettyText, type PrettyKind, type PrettyResult } from './prettyText';
 import {
     ActionIcon,
-    Badge,
     Button,
     Loader,
     SegmentedControl,
@@ -140,8 +134,11 @@ export function ResponsePanel({ response, stream, loading, onStop, report }: Pro
     const colorScheme = useComputedColorScheme();
     const [view, setView] = useState<BodyView>('pretty');
     const [tab, setTab] = useState<ResponseTab>('body');
-    const [searching, setSearching] = useState(false);
+    const searchInput = useRef<HTMLInputElement>(null);
+    // Counts the requests to put the cursor in the search box (Ctrl+F).
+    const [searchRequest, setSearchRequest] = useState(0);
     const [query, setQuery] = useState('');
+    const [findOptions, setFindOptions] = useState(DEFAULT_FIND_OPTIONS);
     const [matches, setMatches] = useState(0);
     const [current, setCurrent] = useState(0);
     const kind = response ? prettyKind(response.contentType) : null;
@@ -150,18 +147,19 @@ export function ResponsePanel({ response, stream, loading, onStop, report }: Pro
 
     // A new query, or another response, starts again from the first match.
     const streaming = stream !== undefined;
-    useEffect(() => setCurrent(0), [query, response, streaming]);
+    useEffect(() => setCurrent(0), [query, findOptions, response, streaming]);
     const onMatchCount = useCallback((count: number) => setMatches(count), []);
     const step = (direction: 1 | -1) =>
         setCurrent((index) => (matches ? (index + direction + matches) % matches : 0));
     const openSearch = useCallback(() => {
         setTab('body');
-        setSearching(true);
+        setSearchRequest((count) => count + 1);
     }, []);
-    const closeSearch = () => {
-        setSearching(false);
-        setQuery('');
-    };
+    // After the render that shows the body tab, as a hidden box cannot take the focus.
+    useEffect(() => {
+        if (searchRequest) searchInput.current?.select();
+        if (searchRequest) searchInput.current?.focus();
+    }, [searchRequest]);
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
         if (
             (event.ctrlKey || event.metaKey) &&
@@ -221,9 +219,7 @@ export function ResponsePanel({ response, stream, loading, onStop, report }: Pro
     const showTests = hasScriptOutput(report);
     const failedTests = report?.tests.some((test) => !test.passed) ?? false;
     const grpc = response?.grpc;
-    const canSearch = !isBinary && tab !== 'tests';
-    const searchOpen = searching && canSearch && tab === 'body';
-    const activeQuery = searchOpen ? query : '';
+    const activeQuery = !isBinary && tab === 'body' ? query : '';
 
     return (
         <Tabs
@@ -237,20 +233,24 @@ export function ResponsePanel({ response, stream, loading, onStop, report }: Pro
              * right under it. The view switch keeps its slot on the Headers tab too (hidden), so
              * switching tabs never moves anything.
              */}
-            <div className="flex h-[38px] min-w-0 flex-none items-stretch gap-2 border-b border-line pr-2.5">
+            <div className="flex h-[var(--hr-strip-height)] @max-[620px]/workbench-pane:h-auto @max-[620px]/workbench-pane:flex-wrap @max-[620px]/workbench-pane:gap-y-0 @max-[620px]/workbench-pane:pr-0 min-w-0 flex-none items-stretch gap-2 bg-strip pr-2 shadow-[inset_0_-1px_0_var(--color-line)]">
                 <ScrollableTabsList
                     active={tab}
                     // The heading draws the rule, so the frame's own would be a second one.
-                    frameClassName="-mb-px flex-[0_1_auto] pl-1 shadow-none [&_[role=tab]]:h-full"
+                    frameClassName="flex-[0_1_auto] px-0 shadow-none @max-[620px]/workbench-pane:h-[var(--hr-strip-height)]"
+                    // Room at both ends for the curved feet of the selected tab.
+                    className="px-2"
                     aria-label="Response"
                 >
-                    <Tabs.Tab value="body">{isStream ? 'Events' : 'Body'}</Tabs.Tab>
-                    <Tabs.Tab value="headers">
+                    <Tabs.Tab editor value="body">
+                        {isStream ? 'Events' : 'Body'}
+                    </Tabs.Tab>
+                    <Tabs.Tab editor value="headers">
                         Headers{' '}
                         <span className="ml-0.5 text-dimmed tabular-nums">{headerCount}</span>
                     </Tabs.Tab>
                     {showTests && (
-                        <Tabs.Tab value="tests">
+                        <Tabs.Tab editor value="tests">
                             Tests{' '}
                             <span
                                 className={cx(
@@ -263,10 +263,34 @@ export function ResponsePanel({ response, stream, loading, onStop, report }: Pro
                         </Tabs.Tab>
                     )}
                 </ScrollableTabsList>
-                <div className="flex min-w-0 flex-[1_1_auto] items-center justify-end gap-2">
+                {!isBinary && (
+                    <ResponseSearch
+                        inputRef={searchInput}
+                        // Keeps its place on the other tabs, so nothing beside it moves.
+                        className={cx(
+                            'ml-auto',
+                            tab !== 'body' && 'invisible @max-[620px]/workbench-pane:hidden',
+                        )}
+                        query={query}
+                        onQueryChange={setQuery}
+                        options={findOptions}
+                        onOptionsChange={setFindOptions}
+                        count={matches}
+                        current={Math.min(current, Math.max(matches - 1, 0))}
+                        onStep={step}
+                        onClear={() => setQuery('')}
+                    />
+                )}
+                <div
+                    className={cx(
+                        'flex min-w-0 flex-[0_1_auto] items-center justify-end gap-2 @max-[420px]/workbench-pane:gap-1 @max-[620px]/workbench-pane:h-[var(--hr-strip-height)] @max-[620px]/workbench-pane:flex-1',
+                        isBinary && 'ml-auto',
+                    )}
+                >
                     {kind && !isStream && !isBinary && (
                         <SegmentedControl
                             size="xs"
+                            flat
                             value={view}
                             onChange={(value) => setView(value as BodyView)}
                             data={[
@@ -280,68 +304,50 @@ export function ResponsePanel({ response, stream, loading, onStop, report }: Pro
                     )}
                     {/* A narrow response pane keeps the status and drops the timing and size first. */}
                     <div
-                        className="flex min-w-0 flex-[0_1_auto] items-center gap-1.5 overflow-hidden *:flex-none @max-[420px]/workbench-pane:*:not-first:hidden"
+                        className="flex min-w-0 flex-[0_1_auto] items-center gap-3 overflow-hidden *:flex-none @max-[420px]/workbench-pane:*:not-first:hidden @min-[620px]/workbench-pane:@max-[900px]/workbench-pane:*:not-first:hidden"
                         aria-label="Response summary"
                     >
-                        <Badge
-                            color={(grpc ? grpc.code === 0 : head.status < 400) ? 'teal' : 'red'}
-                            variant="light"
-                            radius="xs"
+                        <span
+                            className={cx(
+                                'inline-flex items-center gap-1 text-xs whitespace-nowrap tabular-nums font-semibold',
+                                (grpc ? grpc.code === 0 : head.status < 400)
+                                    ? 'text-teal-6'
+                                    : 'text-red-6',
+                            )}
                         >
                             {grpc
                                 ? `gRPC ${grpc.code} ${grpc.name}`
                                 : `${head.status} ${head.statusText}`}
-                        </Badge>
+                        </span>
                         {stream && (
-                            <Badge
-                                color="violet"
-                                variant="light"
-                                radius="xs"
-                                leftSection={<IconWaveSine size={12} />}
-                            >
+                            <span className="inline-flex items-center gap-1 text-xs whitespace-nowrap tabular-nums text-dimmed">
+                                <IconWaveSine size={13} />
                                 Streaming
-                            </Badge>
+                            </span>
                         )}
                         {response && (
                             <>
-                                <Badge
-                                    color="gray"
-                                    variant="light"
-                                    radius="xs"
-                                    leftSection={<IconClock size={12} />}
-                                >
+                                <span className="inline-flex items-center gap-1 text-xs whitespace-nowrap tabular-nums text-dimmed">
+                                    <IconClock size={13} />
                                     {response.durationMs} ms
-                                </Badge>
-                                <Badge
-                                    color="gray"
-                                    variant="light"
-                                    radius="xs"
-                                    leftSection={<IconDatabase size={12} />}
-                                >
+                                </span>
+                                <span className="inline-flex items-center gap-1 text-xs whitespace-nowrap tabular-nums text-dimmed">
+                                    <IconDatabase size={13} />
                                     {formatBytes(response.sizeBytes)}
-                                </Badge>
+                                </span>
                             </>
                         )}
                     </div>
-                    {/* Search and download sit at the far right, apart from the summary they act on. */}
-                    <div className="flex flex-none items-center gap-1">
-                        {canSearch && (
-                            <Tooltip label="Search in response (Ctrl+F)">
-                                <ActionIcon
-                                    variant={searchOpen ? 'light' : 'default'}
-                                    size="sm"
-                                    aria-label="Search in response"
-                                    aria-pressed={searchOpen}
-                                    onClick={() => (searchOpen ? closeSearch() : openSearch())}
-                                >
-                                    <IconSearch size={15} />
-                                </ActionIcon>
-                            </Tooltip>
-                        )}
+                    <span
+                        className="h-4 w-px flex-none bg-line @max-[420px]/workbench-pane:hidden"
+                        aria-hidden
+                    />
+                    {/* Download sits at the far right, apart from the summary it acts on. */}
+                    <div className="flex flex-none items-center gap-0.5 @max-[620px]/workbench-pane:pr-2">
                         {response && (
                             <Tooltip label="Download response">
                                 <ActionIcon
-                                    variant="default"
+                                    variant="subtle"
                                     size="sm"
                                     aria-label="Download response"
                                     onClick={() => saveResponse(response)}
@@ -354,17 +360,6 @@ export function ResponsePanel({ response, stream, loading, onStop, report }: Pro
                 </div>
             </div>
 
-            {searchOpen && (
-                <ResponseSearch
-                    query={query}
-                    onQueryChange={setQuery}
-                    count={matches}
-                    current={Math.min(current, Math.max(matches - 1, 0))}
-                    onStep={step}
-                    onClose={closeSearch}
-                />
-            )}
-
             {/* The body viewer stays mounted on the Headers tab, so coming back does not rebuild it. */}
             <Tabs.Panel value="body" keepMounted className="flex min-h-0 flex-1 flex-col">
                 {isStream ? (
@@ -375,6 +370,7 @@ export function ResponsePanel({ response, stream, loading, onStop, report }: Pro
                         ended={response?.stream?.ended}
                         onStop={() => onStop?.()}
                         query={activeQuery}
+                        options={findOptions}
                         current={current}
                         onMatchCount={onMatchCount}
                     />
@@ -436,7 +432,7 @@ export function ResponsePanel({ response, stream, loading, onStop, report }: Pro
                                         language={language}
                                         theme={colorScheme === 'dark' ? 'vs-dark' : 'light'}
                                         options={large ? LARGE_OPTIONS : DEFAULT_OPTIONS}
-                                        find={{ query: activeQuery, current }}
+                                        find={{ query: activeQuery, current, options: findOptions }}
                                         onFindCount={onMatchCount}
                                         onFindRequest={openSearch}
                                     />

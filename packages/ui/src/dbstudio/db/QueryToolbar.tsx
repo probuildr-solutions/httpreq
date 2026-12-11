@@ -13,10 +13,9 @@ import {
     IconPlayerTrackNext,
     IconRoute,
     IconTransactionBitcoin,
-} from '@tabler/icons-react';
+} from '../../icons';
 import type { ReactNode } from 'react';
-import { Button, Select, Tooltip } from '../../kit';
-import type { ConnectionProfile } from './profiles';
+import { Button, Tooltip } from '../../kit';
 import { toolbarActions, type ToolbarActionId, type ToolbarState } from './toolbarActions';
 
 const ICON: Record<ToolbarActionId, ReactNode> = {
@@ -33,86 +32,26 @@ const ICON: Record<ToolbarActionId, ReactNode> = {
 
 export interface QueryToolbarProps {
     state: ToolbarState;
-    profiles: ConnectionProfile[];
-    connectionId: string | null;
-    database: string | null;
-    schema: string | null;
-    databases: string[];
-    schemas: string[];
-    /** Whether the engine has schemas inside databases. */
-    withSchemas: boolean;
     /** Shown at the right: "Not connected · connects when you run". */
     note: string;
-    onConnection: (id: string | null) => void;
-    onDatabase: (name: string | null) => void;
-    onSchema: (name: string | null) => void;
+    /** For a box inside a screen, which has no tab to save to a file. */
+    noFile?: boolean;
     onAction: (id: ToolbarActionId) => void;
 }
 
 /**
- * The query toolbar: the connection, database and schema pickers (the compact picker size of the
- * workspace switcher) and the actions of `toolbarActions`. Run, Run all and Stop are always
- * present and only switch between enabled and disabled, so starting a query never changes the
- * toolbar's width and nothing beside or below it moves. Long names truncate inside fixed widths.
+ * The bar under the SQL box, holding the actions of `toolbarActions`. Go, Run current and Stop are
+ * always present and only switch between enabled and disabled, so starting a query never changes
+ * the bar's width and nothing beside or above it moves.
  */
-export function QueryToolbar({
-    state,
-    profiles,
-    connectionId,
-    database,
-    schema,
-    databases,
-    schemas,
-    withSchemas,
-    note,
-    onConnection,
-    onDatabase,
-    onSchema,
-    onAction,
-}: QueryToolbarProps) {
-    const actions = toolbarActions(state);
+export function QueryToolbar({ state, note, noFile, onAction }: QueryToolbarProps) {
+    const actions = toolbarActions(state).filter((action) => !(noFile && action.id === 'save'));
     return (
         <div
             role="toolbar"
             aria-label="Query"
-            className="box-border flex h-9 flex-none items-center gap-1.5 overflow-x-auto overflow-y-hidden border-b border-line bg-chrome px-2 whitespace-nowrap"
+            className="box-border flex h-9 flex-none items-center gap-1.5 overflow-x-auto overflow-y-hidden border-t border-line bg-chrome px-2 whitespace-nowrap"
         >
-            <Select
-                size="toolbar"
-                aria-label="Connection"
-                placeholder="Choose a connection"
-                value={connectionId}
-                data={profiles.map((p) => ({ value: p.id, label: p.name }))}
-                onChange={onConnection}
-                className="w-40 min-w-24 shrink"
-                menuWidth={220}
-            />
-            {databases.length > 0 && (
-                <Select
-                    size="toolbar"
-                    aria-label="Database"
-                    placeholder="Database"
-                    clearable
-                    value={database}
-                    data={databases.map((name) => ({ value: name, label: name }))}
-                    onChange={onDatabase}
-                    className="w-32 min-w-20 shrink"
-                    menuWidth={200}
-                />
-            )}
-            {withSchemas && schemas.length > 0 && (
-                <Select
-                    size="toolbar"
-                    aria-label="Schema"
-                    placeholder="Schema"
-                    clearable
-                    value={schema}
-                    data={schemas.map((name) => ({ value: name, label: name }))}
-                    onChange={onSchema}
-                    className="w-28 min-w-20 shrink"
-                    menuWidth={180}
-                />
-            )}
             {actions.map((action, index) => (
                 <ToolbarItem
                     key={action.id}

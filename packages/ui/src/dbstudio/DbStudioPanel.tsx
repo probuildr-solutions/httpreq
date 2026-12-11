@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconDatabase, IconFileText, IconX } from '@tabler/icons-react';
+import { IconDatabase, IconFileText, IconX } from '../icons';
 import { PanelHeader } from '../explorer/PanelHeader';
 import { formatSize } from '../format';
 import { Alert, Button, Text, UnstyledButton, cx } from '../kit';
@@ -62,11 +62,7 @@ export function DbStudioPanel() {
                         <div className="mb-3 text-center">
                             {order.length === 0 && (
                                 <>
-                                    <IconDatabase
-                                        size={28}
-                                        stroke={1.4}
-                                        className="mx-auto mb-2 text-dimmed"
-                                    />
+                                    <IconDatabase size={28} className="mx-auto mb-2 text-dimmed" />
                                     <Text size="sm" className="mb-3 text-dimmed">
                                         Open an SQL, JSON, JSON Lines or CSV file of any size. It is
                                         indexed in the background and never loaded into memory

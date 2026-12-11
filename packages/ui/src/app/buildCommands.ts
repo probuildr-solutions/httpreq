@@ -26,6 +26,8 @@ export interface CommandDeps {
     requestTabActive: boolean;
     responsePosition: ResponsePosition;
     sidebarVisible: boolean;
+    sidePanelVisible: boolean;
+    toggleSidePanel: () => void;
     statusBarVisible: boolean;
     /** Whether "Check for Updates" is offered at all (off in development builds). */
     updateCheck: boolean;
@@ -72,6 +74,8 @@ export function buildCommands(deps: CommandDeps): CommandMap {
         requestTabActive,
         responsePosition,
         sidebarVisible,
+        sidePanelVisible,
+        toggleSidePanel,
         statusBarVisible,
         updateCheck,
         newRequest,
@@ -213,6 +217,12 @@ export function buildCommands(deps: CommandDeps): CommandMap {
             shortcut: [{ key: 'b', mod: true }],
             run: toggleSidebar,
             checked: sidebarVisible,
+        },
+        'view.toggle-side-panel': {
+            label: 'Side Panel',
+            shortcut: [{ key: 'b', mod: true, alt: true }],
+            run: toggleSidePanel,
+            checked: sidePanelVisible,
         },
         'view.toggle-status-bar': {
             label: 'Status Bar',

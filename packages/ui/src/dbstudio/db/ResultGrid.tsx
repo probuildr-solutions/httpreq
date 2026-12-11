@@ -263,7 +263,8 @@ export function ResultGrid({ api, runId, result, onDemand, view, onView }: Props
                             key={row}
                             role="row"
                             aria-rowindex={row + 1}
-                            className="absolute left-0 flex border-b border-line/60 hover:bg-hover"
+                            data-odd={row % 2 === 1 || undefined}
+                            className="hr-db-row absolute left-0 flex border-b border-line/60"
                             style={{ top: row * ROW_HEIGHT, height: ROW_HEIGHT, width: totalWidth }}
                         >
                             <div className="w-14 flex-none truncate border-r border-line px-2 text-right text-dimmed">

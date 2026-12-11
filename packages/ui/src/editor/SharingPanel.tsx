@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconCopy, IconDownload, IconTerminal2 } from '@tabler/icons-react';
+import { IconCopy, IconDownload, IconTerminal2 } from '../icons';
 import { useState } from 'react';
 import { copyText } from '../clipboard';
 import { Badge, Button, Code, Group, notifications, Stack, Text, Title } from '../kit';

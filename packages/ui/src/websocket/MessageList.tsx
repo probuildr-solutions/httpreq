@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconPlugConnected, IconTrash } from '@tabler/icons-react';
+import { IconPlugConnected, IconTrash } from '../icons';
 import { memo, useEffect, useRef, useState } from 'react';
 import type { WebSocketMessage, WebSocketStatus } from '@httpreq/shared';
 import { formatSize } from '../format';

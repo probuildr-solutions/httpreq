@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Yamatri Reddy
  * SPDX-License-Identifier: GPL-3.0-only
  */
-import { IconBolt, IconBox, IconPlus, IconSend } from '@tabler/icons-react';
+import { IconBolt, IconBox, IconPlus, IconSend } from '../icons';
 import { Button, Group, Stack, Text, ThemeIcon } from '../kit';
 
 interface Props {

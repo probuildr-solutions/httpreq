@@ -60,33 +60,49 @@ export const createDbOps = (
     ensureConnected: (profileId: string) => Promise<boolean>,
     timeoutOf: (profileId: string) => number | undefined,
 ): DbOps => {
+    /**
+     * A connection runs one statement at a time and the host refuses a second while one is
+     * working, so statements started from code (several panels loading at once) wait their turn
+     * per connection instead of failing with a conflict.
+     */
+    const tails = new Map<string, Promise<unknown>>();
+    const inTurn = <T>(profileId: string, task: () => Promise<T>): Promise<T> => {
+        const next = (tails.get(profileId) ?? Promise.resolve()).then(task, task);
+        tails.set(
+            profileId,
+            next.catch(() => undefined),
+        );
+        return next;
+    };
+
     /** Starts a statement and waits for it to stop. The caller closes it. */
-    const run = async (
+    const run = (
         profileId: string,
         sql: string,
-    ): Promise<{ queryId: string; snapshot: DbQuerySnapshot }> => {
-        if (!(await ensureConnected(profileId))) {
-            throw new DbApiError('CONNECTION_FAILED', 'Could not connect to the database.');
-        }
-        const queryId = newId();
-        let stop: (() => void) | undefined;
-        const waiting = new Promise<DbQuerySnapshot>((resolve) => {
-            stop = db.onEvent((event: DbHostEvent) => {
-                if (event.topic !== 'query.state' || event.payload.queryId !== queryId) return;
-                const { snapshot } = event.payload;
-                if (snapshot.state !== 'running' || snapshot.paused) resolve(snapshot);
+    ): Promise<{ queryId: string; snapshot: DbQuerySnapshot }> =>
+        (async () => {
+            if (!(await ensureConnected(profileId))) {
+                throw new DbApiError('CONNECTION_FAILED', 'Could not connect to the database.');
+            }
+            const queryId = newId();
+            let stop: (() => void) | undefined;
+            const waiting = new Promise<DbQuerySnapshot>((resolve) => {
+                stop = db.onEvent((event: DbHostEvent) => {
+                    if (event.topic !== 'query.state' || event.payload.queryId !== queryId) return;
+                    const { snapshot } = event.payload;
+                    if (snapshot.state !== 'running' || snapshot.paused) resolve(snapshot);
+                });
             });
-        });
-        try {
-            await db.startQuery(profileId, queryId, sql, timeoutOf(profileId));
-            return { queryId, snapshot: await waiting };
-        } catch (error) {
-            await db.closeQuery(queryId).catch(() => undefined);
-            throw error;
-        } finally {
-            stop?.();
-        }
-    };
+            try {
+                await db.startQuery(profileId, queryId, sql, timeoutOf(profileId));
+                return { queryId, snapshot: await waiting };
+            } catch (error) {
+                await db.closeQuery(queryId).catch(() => undefined);
+                throw error;
+            } finally {
+                stop?.();
+            }
+        })();
 
     const failure = (snapshot: DbQuerySnapshot) =>
         new DbApiError(
@@ -98,55 +114,58 @@ export const createDbOps = (
         );
 
     return {
-        async fetchRows(profileId, sql, options = {}) {
-            const maxRows = Math.max(1, options.maxRows ?? 1000);
-            const { queryId, snapshot } = await run(profileId, sql);
-            try {
-                if (snapshot.state === 'failed' || snapshot.state === 'cancelled')
-                    throw failure(snapshot);
-                const index = Math.max(
-                    0,
-                    snapshot.results.findIndex((result) => result.columns.length > 0),
-                );
-                const result = snapshot.results[index];
-                if (!result) {
+        // The turn lasts until the rows are read and the statement closed, so the next statement
+        // cannot cancel this one's unread rows.
+        fetchRows: (profileId, sql, options = {}) =>
+            inTurn(profileId, async () => {
+                const maxRows = Math.max(1, options.maxRows ?? 1000);
+                const { queryId, snapshot } = await run(profileId, sql);
+                try {
+                    if (snapshot.state === 'failed' || snapshot.state === 'cancelled')
+                        throw failure(snapshot);
+                    const index = Math.max(
+                        0,
+                        snapshot.results.findIndex((result) => result.columns.length > 0),
+                    );
+                    const result = snapshot.results[index];
+                    if (!result) {
+                        return {
+                            columns: [],
+                            rows: [],
+                            rowCount: 0,
+                            complete: true,
+                            clipped: new Set(),
+                            elapsedMs: snapshot.elapsedMs,
+                        };
+                    }
+                    const rows: DbCell[][] = [];
+                    const clipped = new Set<string>();
+                    let pageSize = 1000;
+                    for (
+                        let page = 0;
+                        rows.length < maxRows && page * pageSize < result.rowCount;
+                        page++
+                    ) {
+                        const got = await db.page(queryId, index, page);
+                        if (!got) break;
+                        pageSize = got.pageSize || pageSize;
+                        rows.push(...got.rows.slice(0, maxRows - rows.length));
+                        for (const cut of got.clipped) clipped.add(`${cut.row}:${cut.column}`);
+                    }
                     return {
-                        columns: [],
-                        rows: [],
-                        rowCount: 0,
-                        complete: true,
-                        clipped: new Set(),
+                        columns: result.columns,
+                        rows,
+                        rowCount: result.rowCount,
+                        complete: rows.length >= result.rowCount && result.complete,
+                        clipped,
+                        affectedRows: result.affectedRows,
+                        info: result.info,
                         elapsedMs: snapshot.elapsedMs,
                     };
+                } finally {
+                    await db.closeQuery(queryId).catch(() => undefined);
                 }
-                const rows: DbCell[][] = [];
-                const clipped = new Set<string>();
-                let pageSize = 1000;
-                for (
-                    let page = 0;
-                    rows.length < maxRows && page * pageSize < result.rowCount;
-                    page++
-                ) {
-                    const got = await db.page(queryId, index, page);
-                    if (!got) break;
-                    pageSize = got.pageSize || pageSize;
-                    rows.push(...got.rows.slice(0, maxRows - rows.length));
-                    for (const cut of got.clipped) clipped.add(`${cut.row}:${cut.column}`);
-                }
-                return {
-                    columns: result.columns,
-                    rows,
-                    rowCount: result.rowCount,
-                    complete: rows.length >= result.rowCount && result.complete,
-                    clipped,
-                    affectedRows: result.affectedRows,
-                    info: result.info,
-                    elapsedMs: snapshot.elapsedMs,
-                };
-            } finally {
-                await db.closeQuery(queryId).catch(() => undefined);
-            }
-        },
+            }),
 
         async execute(profileId, statements, options = {}) {
             const outcomes: StatementOutcome[] = [];
@@ -154,8 +173,11 @@ export const createDbOps = (
                 const sql = statements[index]!;
                 options.onProgress?.(index, statements.length);
                 try {
-                    const { queryId, snapshot } = await run(profileId, sql);
-                    await db.closeQuery(queryId).catch(() => undefined);
+                    const { snapshot } = await inTurn(profileId, async () => {
+                        const started = await run(profileId, sql);
+                        await db.closeQuery(started.queryId).catch(() => undefined);
+                        return started;
+                    });
                     if (snapshot.state === 'failed' || snapshot.state === 'cancelled') {
                         const error = failure(snapshot);
                         outcomes.push({

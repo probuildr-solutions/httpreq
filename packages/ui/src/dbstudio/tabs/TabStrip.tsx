@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconHistory, IconPin, IconPlus, IconTerminal2, IconX } from '@tabler/icons-react';
+import { IconHistory, IconPin, IconPlus, IconTerminal2, IconX } from '../../icons';
 import { useEffect, useRef, useState } from 'react';
 import { Menu, TabBar, Tooltip, UnstyledButton, cx, type TabListItem } from '../../kit';
 import { formatSize } from '../../format';
@@ -26,6 +26,12 @@ const ICON_OF: Record<TabKind, ObjectKind> = {
     documents: 'collection',
     indexes: 'index',
     triggers: 'trigger',
+    server: 'server',
+    database: 'database',
+    sql: 'table',
+    structure: 'table',
+    privileges: 'table',
+    operations: 'table',
     'trigger-editor': 'trigger',
     'procedure-editor': 'procedure',
     'function-editor': 'function',
@@ -85,7 +91,7 @@ export function TabStrip() {
                             <Tooltip label="New query">
                                 <UnstyledButton
                                     aria-label="New query"
-                                    className="grid w-8 flex-none place-items-center text-dimmed hover:bg-chrome-hover hover:text-fg"
+                                    className="grid w-8 flex-none place-items-center text-dimmed hover:text-fg"
                                     onClick={() => manager.newQuery(null)}
                                 >
                                     <IconTerminal2 size={15} />
@@ -309,6 +315,7 @@ function TabItem({
             role="presentation"
             draggable={!renaming}
             data-pinned={info.pinned || undefined}
+            data-active={selected || undefined}
             onDragStart={(event) => {
                 event.dataTransfer.effectAllowed = 'move';
                 event.dataTransfer.setData('text/plain', info.id);
@@ -331,9 +338,13 @@ function TabItem({
                 onContextMenu(event.clientX, event.clientY);
             }}
             className={cx(
-                'group flex flex-none items-center gap-1.5 border-r border-line pr-1 pl-2.5',
+                'hr-tab group relative flex flex-none items-center gap-1.5 pr-1.5 pl-3',
                 info.pinned ? 'max-w-[10rem]' : 'max-w-[18rem]',
-                selected ? 'bg-surface' : 'hover:bg-hover',
+                // The hover fill is as tall as the open tab, 2px clear of it: its lower corners follow
+                // the curve of the open tab's feet.
+                selected
+                    ? 'text-fg'
+                    : 'isolate text-dimmed hover:text-fg hover:before:absolute hover:before:-top-px hover:before:inset-x-px hover:before:bottom-[3px] hover:before:-z-10 hover:before:rounded-t-[8px] hover:before:rounded-b-[5px] hover:before:bg-chrome-hover',
                 dragging && 'opacity-50',
                 over && !dragging && 'shadow-[inset_2px_0_0_var(--color-primary)]',
             )}
@@ -388,10 +399,13 @@ function TabItem({
             <Tooltip label="Close">
                 <UnstyledButton
                     aria-label={`Close ${info.title}`}
-                    className="grid size-5 flex-none place-items-center rounded-sm text-dimmed hover:bg-chrome-hover hover:text-fg"
+                    className={cx(
+                        'grid size-5 flex-none place-items-center rounded-sm hover:bg-chrome-close-hover',
+                        !selected && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100',
+                    )}
                     onClick={onClose}
                 >
-                    <IconX size={13} />
+                    <IconX size={16} />
                 </UnstyledButton>
             </Tooltip>
         </div>

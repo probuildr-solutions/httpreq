@@ -13,7 +13,7 @@ import {
     IconFolderOpen,
     IconTerminal2,
     IconX,
-} from '@tabler/icons-react';
+} from '../icons';
 import { useMemo, useRef, useState, type DragEvent } from 'react';
 import { AppModal } from '../AppModal';
 import { formatSize } from '../format';

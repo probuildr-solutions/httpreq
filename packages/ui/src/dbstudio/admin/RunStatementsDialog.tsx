@@ -18,6 +18,7 @@ export function RunStatementsDialog({
     title,
     description,
     statements,
+    display,
     profileId,
     confirmLabel = 'Run',
     danger,
@@ -27,6 +28,8 @@ export function RunStatementsDialog({
     title: string;
     description?: string;
     statements: string[];
+    /** What is shown instead of `statements` when they carry a secret (a password). */
+    display?: string[];
     profileId: string;
     confirmLabel?: string;
     danger?: boolean;
@@ -89,7 +92,7 @@ export function RunStatementsDialog({
                 aria-label="Statements to run"
                 className="m-0 max-h-80 overflow-auto rounded-sm border border-line bg-hover p-2 font-mono text-xs whitespace-pre-wrap"
             >
-                {statements.join('\n\n')}
+                {(display ?? statements).join('\n\n')}
             </pre>
             {failure && (
                 <Alert color="red" className="mt-2" title="It did not complete">

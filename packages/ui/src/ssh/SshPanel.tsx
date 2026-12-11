@@ -12,7 +12,7 @@ import {
     IconPlus,
     IconServer,
     IconTrash,
-} from '@tabler/icons-react';
+} from '../icons';
 import { useMemo, useState } from 'react';
 import { createSshProfile as newSshProfile, type SshProfile } from '@httpreq/shared';
 import { confirmAction } from '../confirm';

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
+import { IconPlus, IconRefresh, IconTrash } from '../../icons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     createTriggerSql,
@@ -148,7 +148,10 @@ export function TriggerManager({ id }: { id: string }) {
                     </Text>
                 )}
                 {triggers && triggers.length > 0 && (
-                    <table className="w-full border-collapse text-xs" aria-label="Triggers">
+                    <table
+                        className="hr-db-table w-full border-collapse text-xs"
+                        aria-label="Triggers"
+                    >
                         <thead>
                             <tr className="text-left text-dimmed">
                                 <th className="px-2 py-1 font-medium">Name</th>

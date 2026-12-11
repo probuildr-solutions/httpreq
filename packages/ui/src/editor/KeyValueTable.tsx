@@ -11,7 +11,7 @@ import {
     IconPencilPlus,
     IconShieldLock,
     IconTrash,
-} from '@tabler/icons-react';
+} from '../icons';
 import { memo, useState, type ReactNode } from 'react';
 import { createId, type KeyValueItem } from '@httpreq/shared';
 import { VariableInput } from './VariableInput';

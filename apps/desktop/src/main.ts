@@ -78,7 +78,7 @@ const rendererEntry = app.isPackaged
 const contentSecurityPolicy = buildContentSecurityPolicy(!!devServer);
 
 /** Matches the renderer's body colour, so the window can be shown before the page paints. */
-const windowBackground = () => (nativeTheme.shouldUseDarkColors ? '#242424' : '#ffffff');
+const windowBackground = () => (nativeTheme.shouldUseDarkColors ? '#1f1f1f' : '#ffffff');
 
 // Only the top-level document of the app may use shell IPC; subframes have a parent frame.
 const isTrustedSender = (event: IpcMainEvent | IpcMainInvokeEvent) =>

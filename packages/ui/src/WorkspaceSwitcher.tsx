@@ -11,7 +11,7 @@ import {
     IconPlus,
     IconStack2,
     IconTrash,
-} from '@tabler/icons-react';
+} from './icons';
 import { useState } from 'react';
 import { describeActiveResources, totalActiveResources } from '@httpreq/workspace';
 import { AppModal } from './AppModal';
@@ -160,7 +160,7 @@ export function WorkspaceSwitcher({ actions, releaseConnections }: Props) {
                          */
                         className={cx(
                             PICKER_TRIGGER,
-                            'app-no-drag h-6 max-w-[min(260px,100%)] min-w-0 px-2',
+                            'app-no-drag h-6 w-[min(460px,34vw)] max-w-full min-w-0 justify-center px-2',
                         )}
                         aria-label={`Workspace: ${current.name}. Select to switch workspace.`}
                         // A name too long for the bar is truncated, so the full one stays readable on hover.

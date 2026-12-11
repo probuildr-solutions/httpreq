@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconExternalLink, IconKey, IconRefresh } from '@tabler/icons-react';
+import { IconExternalLink, IconKey, IconRefresh } from '../icons';
 import { useState } from 'react';
 import {
     buildAuthorizationUrl,

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
+import { IconChevronDown, IconChevronRight } from '../../icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     explainConnectionFailure,
@@ -414,6 +414,7 @@ export function ConnectionDialog() {
                             <NumberInput
                                 className="min-w-0 flex-1"
                                 label="Connection timeout"
+                                descriptionBelow
                                 description="Seconds to wait for the server"
                                 min={1}
                                 max={120}
@@ -423,6 +424,7 @@ export function ConnectionDialog() {
                             <NumberInput
                                 className="min-w-0 flex-1"
                                 label="Statement timeout"
+                                descriptionBelow
                                 description="Seconds before a statement is cancelled; 0 for none"
                                 min={0}
                                 max={86_400}

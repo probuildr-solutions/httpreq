@@ -6,6 +6,7 @@
 import { useEffect, useRef } from 'react';
 import * as monaco from 'monaco-editor/esm/vs/editor/editor.api';
 import { applyIndentation, BASE_EDITOR_OPTIONS } from './editor/editorOptions';
+import { DEFAULT_FIND_OPTIONS, type FindOptions } from './findPattern';
 import './monaco';
 
 interface Props {
@@ -21,7 +22,7 @@ interface Props {
     theme: string;
     options: monaco.editor.IEditorOptions;
     /** Highlights every match of `query` and reveals the `current` (zero-based) one. */
-    find?: { query: string; current: number };
+    find?: { query: string; current: number; options?: FindOptions };
     /** Reports the number of matches whenever the search or the text changes. */
     onFindCount?: (count: number) => void;
     /** Ctrl/Cmd+F inside the editor: the host shows its own search bar instead of Monaco's. */
@@ -30,6 +31,8 @@ interface Props {
 
 /** Matches beyond this are not highlighted, so a one-letter search in a huge body stays fast. */
 const MAX_FIND_MATCHES = 5000;
+/** What bounds a word for "match whole word"; the same characters the editor uses. */
+const WORD_SEPARATORS = '`~!@#$%^&*()-=+[{]}\\|;:\'",.<>/?';
 
 interface Document {
     model: monaco.editor.ITextModel;
@@ -123,6 +126,7 @@ export default function ResponseViewer({
 
     const query = find?.query ?? '';
     const current = find?.current ?? 0;
+    const { matchCase, wholeWord, regex } = find?.options ?? DEFAULT_FIND_OPTIONS;
     useEffect(() => {
         const editor = instance.current;
         const model = editor?.getModel();
@@ -132,12 +136,13 @@ export default function ResponseViewer({
             callbacks.current.onFindCount?.(0);
             return;
         }
+        // A pattern that does not parse simply finds nothing.
         const matches = model.findMatches(
             query,
             false,
-            false,
-            false,
-            null,
+            regex,
+            matchCase,
+            wholeWord ? WORD_SEPARATORS : null,
             false,
             MAX_FIND_MATCHES,
         );
@@ -157,7 +162,7 @@ export default function ResponseViewer({
             })),
         );
         editor.revealRangeInCenterIfOutsideViewport(matches[active]!.range);
-    }, [query, current, documentKey, value]);
+    }, [query, current, matchCase, wholeWord, regex, documentKey, value]);
 
     useEffect(() => monaco.editor.setTheme(theme), [theme]);
     useEffect(() => instance.current?.updateOptions(options), [options]);

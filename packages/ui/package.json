@@ -12,14 +12,17 @@
     },
     "dependencies": {
         "@floating-ui/react": "^0.27.20",
-        "@fontsource/jetbrains-mono": "^5.3.0",
-        "@fontsource/poppins": "^5.3.0",
         "@httpreq/api-client": "*",
+        "@httpreq/codegen": "*",
+        "@httpreq/db-admin": "*",
+        "@httpreq/document-engine": "*",
+        "@httpreq/editor-core": "*",
+        "@httpreq/scripting": "*",
         "@httpreq/shared": "*",
+        "@httpreq/sql-parser": "*",
         "@httpreq/storage": "*",
         "@httpreq/workspace": "*",
         "@monaco-editor/react": "^4.7.0",
-        "@tabler/icons-react": "^3.34.1",
         "@xterm/addon-fit": "^0.10.0",
         "@xterm/xterm": "^5.5.0",
         "monaco-editor": "0.53.0",
@@ -27,12 +30,6 @@
         "react-dom": "^19.1.1",
         "react-router-dom": "^7.8.2",
         "yaml": "^2.9.1",
-        "zustand": "^5.0.8",
-        "@httpreq/scripting": "*",
-        "@httpreq/codegen": "*",
-        "@httpreq/editor-core": "*",
-        "@httpreq/sql-parser": "*",
-        "@httpreq/db-admin": "*",
-        "@httpreq/document-engine": "*"
+        "zustand": "^5.0.8"
     }
 }

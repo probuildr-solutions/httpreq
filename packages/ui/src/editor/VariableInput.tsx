@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconEye, IconEyeOff } from '@tabler/icons-react';
+import { IconEye, IconEyeOff } from '../icons';
 import {
     forwardRef,
     useCallback,
@@ -58,7 +58,7 @@ const CLOSE_DELAY = 180;
 /**
  * The mirror and the input must share every metric that affects glyph positions.
  *
- * Ligatures are off: the monospace stack starts with coding fonts (JetBrains Mono, Cascadia Code)
+ * Ligatures are off: the monospace stack starts with coding fonts (Consolas, Menlo)
  * whose contextual ligatures redraw `//`, `://`, `=>` and the like as joined glyphs, so a typed
  * `https://` could look as if a slash was missing, and the caret no longer matched the characters.
  */

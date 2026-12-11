@@ -52,6 +52,7 @@ export const APP_MENUS: MenuDefinition[] = [
             { command: 'view.response-bottom', role: 'radio' },
             { separator: true },
             { command: 'view.toggle-sidebar', role: 'checkbox' },
+            { command: 'view.toggle-side-panel', role: 'checkbox' },
             { command: 'view.toggle-status-bar', role: 'checkbox' },
             { command: 'view.toggle-theme' },
             { separator: true },

@@ -6,7 +6,10 @@
 import type { editor } from 'monaco-editor';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CodeEditor } from '../../editor/CodeEditor';
-import { Text, UnstyledButton, cx } from '../../kit';
+import { Button, Text, UnstyledButton, cx } from '../../kit';
+import { autoSavedSql, autoSaveSql } from './embeddedQuery';
+import { QueryContext } from './QueryContext';
+import { formatSql, tableStatement, type StatementKind } from './sqlText';
 import { formatDuration } from '../../format';
 import { QueryToolbar } from './QueryToolbar';
 import { ResultsPanel } from './ResultsPanel';
@@ -21,7 +24,7 @@ import {
 import { runSummary } from './resultSession';
 import { useProfiles } from './profiles';
 import { useLive } from './queryStore';
-import { layoutOf } from './engines';
+import { layoutOf, quoteName } from './engines';
 import { useDbManager } from './useDbManager';
 import { useTabActions } from '../tabs/useTabActions';
 import { openAdminDialog } from '../admin/dialogStore';
@@ -29,6 +32,14 @@ import { handlingFor } from '../largeFile';
 import { isQueryDirty } from './queryStore';
 
 const COUNT = new Intl.NumberFormat('en-US');
+
+const STATEMENTS: [StatementKind, string][] = [
+    ['select*', 'SELECT *'],
+    ['select', 'SELECT'],
+    ['insert', 'INSERT'],
+    ['update', 'UPDATE'],
+    ['delete', 'DELETE'],
+];
 
 const BOTTOM_TABS: { id: BottomTab; label: string }[] = [
     { id: 'results', label: 'Results' },
@@ -38,11 +49,18 @@ const BOTTOM_TABS: { id: BottomTab; label: string }[] = [
 ];
 
 /**
- * A SQL editor over a connection, with the statement's results below it. Ctrl+Enter runs the
- * statement at the cursor (or the selection), Ctrl+Shift+Enter runs everything, Escape-free
- * cancellation is the Stop button. Results stream into the grid as they arrive.
+ * A SQL box over a connection, with the statement's results below it. Ctrl+Enter runs the
+ * statement at the cursor (or the selection), Ctrl+Shift+Enter (Go) runs everything. Results
+ * stream into the grid as they arrive. `target` fixes what the box is about, for the SQL section
+ * of a database or table screen; without it the tab chooses its own connection and database.
  */
-export function QueryTab({ id }: { id: string }) {
+export function QueryTab({
+    id,
+    target,
+}: {
+    id: string;
+    target?: { database?: string; schema?: string; table?: string };
+}) {
     const manager = useDbManager();
     const tab = useQueries((state) => state.tabs[id]);
     const profiles = useProfiles((state) => state.profiles);
@@ -134,7 +152,66 @@ export function QueryTab({ id }: { id: string }) {
         [id, manager],
     );
 
+    // The columns of the table the box is about, offered beside the editor.
+    const [columns, setColumns] = useState<string[]>([]);
+    const [column, setColumn] = useState<string | null>(null);
+    const table = target?.table;
+    const targetDatabase = target?.database;
+    const targetSchema = target?.schema;
+    useEffect(() => {
+        let cancelled = false;
+        if (!profileId || !table) return;
+        void listMeta(profileId, 'columns', {
+            database: targetDatabase,
+            schema: targetSchema,
+            name: table,
+        })
+            .then((items) => {
+                if (!cancelled) setColumns((items as { name: string }[]).map((item) => item.name));
+            })
+            .catch(() => !cancelled && setColumns([]));
+        return () => {
+            cancelled = true;
+        };
+    }, [profileId, table, targetDatabase, targetSchema, listMeta]);
+
+    const scope = target ? [profileId, targetDatabase, targetSchema, table].join('\u001f') : null;
+    const text = tab?.text;
+    const initial = tab?.savedText;
+    useEffect(() => {
+        if (scope && text !== undefined && text !== initial) autoSaveSql(scope, text);
+    }, [scope, text, initial]);
+
     if (!tab) return null;
+
+    const sqlEngine = engineId === 'mysql' || engineId === 'postgresql' ? engineId : null;
+    const statement = (kind: StatementKind) => {
+        if (sqlEngine && table)
+            manager.setText(
+                id,
+                tableStatement(sqlEngine, kind, { schema: targetSchema, table }, columns),
+            );
+    };
+
+    /** Puts a column's name where the cursor is. */
+    const insertColumn = (name: string) => {
+        if (!sqlEngine) return;
+        const quoted = quoteName(sqlEngine, name);
+        const editorInstance = instance.current;
+        const selection = editorInstance?.getSelection();
+        if (editorInstance && selection) {
+            editorInstance.executeEdits('column', [{ range: selection, text: quoted }]);
+            editorInstance.focus();
+        } else manager.setText(id, tab.text + quoted);
+    };
+
+    const heading = table
+        ? `Run SQL query/queries on table ${targetSchema ?? targetDatabase}.${table}:`
+        : targetSchema
+          ? `Run SQL query/queries on schema ${targetSchema}:`
+          : target
+            ? `Run SQL query/queries on database ${targetDatabase}:`
+            : 'Run SQL query/queries on';
 
     const connected = tab.profileId ? status[tab.profileId]?.state === 'connected' : false;
     const shown = currentRun(tab);
@@ -179,7 +256,7 @@ export function QueryTab({ id }: { id: string }) {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
             event.preventDefault();
             event.stopPropagation();
-            void actions.saveTab(id, { as: event.shiftKey });
+            if (!target) void actions.saveTab(id, { as: event.shiftKey });
             return;
         }
         if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
@@ -196,45 +273,137 @@ export function QueryTab({ id }: { id: string }) {
             onKeyDownCapture={onKeyDown}
             data-testid="query-tab"
         >
-            <QueryToolbar
-                state={{
-                    hasConnection: !!profile,
-                    running: tab.running,
-                    canExplain,
-                    canTransact,
-                    inTransaction: tab.inTransaction,
-                    saved: !isQueryDirty(tab) && !!tab.source,
-                    canExport: capabilities.length > 0,
-                    statementNoun: layout.statementNoun,
-                }}
-                profiles={profiles}
-                connectionId={tab.profileId}
-                database={tab.database}
-                schema={tab.schema}
-                databases={databases}
-                schemas={schemas}
-                withSchemas={!!layout.schemas}
-                note={profile && !connected ? 'Not connected · connects when you run' : ''}
-                onConnection={(value) => manager.setConnection(id, value)}
-                onDatabase={(value) => manager.setContext(id, { database: value })}
-                onSchema={(value) => manager.setContext(id, { schema: value })}
-                onAction={onAction}
-            />
+            <div className="hr-db-sql m-2 flex min-h-56 min-w-0 flex-[2] flex-col overflow-hidden">
+                <div className="flex h-9 flex-none items-center gap-1.5 overflow-hidden border-b border-line px-3 whitespace-nowrap">
+                    <span className="truncate text-xs font-semibold">{heading}</span>
+                    {!target && (
+                        <QueryContext
+                            profiles={profiles}
+                            connectionId={tab.profileId}
+                            database={tab.database}
+                            schema={tab.schema}
+                            databases={databases}
+                            schemas={schemas}
+                            withSchemas={!!layout.schemas}
+                            onConnection={(value) => manager.setConnection(id, value)}
+                            onDatabase={(value) => manager.setContext(id, { database: value })}
+                            onSchema={(value) => manager.setContext(id, { schema: value })}
+                        />
+                    )}
+                </div>
 
-            <div className="min-h-24 min-w-0 flex-[2] overflow-hidden border-b border-line">
-                <CodeEditor
-                    value={tab.text}
-                    onChange={(text) => manager.setText(id, text)}
-                    language={layout.language}
-                    ariaLabel={
-                        layout.language === 'plaintext' ? 'Command editor' : 'Statement editor'
-                    }
-                    purpose={{ kind: 'output' }}
-                    largeFile={handlingFor(tab.text.length) !== 'editor'}
-                    className="h-full"
-                    onEditor={(next) => {
-                        instance.current = next;
+                <div className="flex min-h-0 flex-1">
+                    <div className="min-w-0 flex-1 overflow-hidden">
+                        <CodeEditor
+                            value={tab.text}
+                            onChange={(value) => manager.setText(id, value)}
+                            language={layout.language}
+                            ariaLabel={
+                                layout.language === 'plaintext'
+                                    ? 'Command editor'
+                                    : 'Statement editor'
+                            }
+                            purpose={{ kind: 'output' }}
+                            largeFile={handlingFor(tab.text.length) !== 'editor'}
+                            className="h-full"
+                            onEditor={(next) => {
+                                instance.current = next;
+                            }}
+                        />
+                    </div>
+                    {table && columns.length > 0 && (
+                        <div className="flex w-44 flex-none flex-col border-l border-line">
+                            <ul
+                                className="m-0 min-h-0 flex-1 list-none overflow-auto p-1"
+                                aria-label="Columns"
+                            >
+                                {columns.map((name) => (
+                                    <li key={name}>
+                                        <UnstyledButton
+                                            className={cx(
+                                                'block w-full truncate rounded-sm px-2 py-0.5 text-left font-mono text-xs hover:bg-hover',
+                                                column === name && 'bg-pressed',
+                                            )}
+                                            aria-pressed={column === name}
+                                            title={`${name} (double-click to insert)`}
+                                            onClick={() => setColumn(name)}
+                                            onDoubleClick={() => insertColumn(name)}
+                                        >
+                                            {name}
+                                        </UnstyledButton>
+                                    </li>
+                                ))}
+                            </ul>
+                            <Button
+                                size="compact-sm"
+                                variant="subtle"
+                                className="m-1 flex-none"
+                                disabled={!column}
+                                aria-label="Insert column"
+                                onClick={() => column && insertColumn(column)}
+                            >
+                                {'<<'}
+                            </Button>
+                        </div>
+                    )}
+                </div>
+
+                {sqlEngine && (
+                    <div className="flex flex-none flex-wrap items-center gap-1.5 border-t border-line px-2 py-1.5">
+                        {table &&
+                            STATEMENTS.map(([kind, label]) => (
+                                <Button
+                                    key={kind}
+                                    size="compact-sm"
+                                    variant="light"
+                                    onClick={() => statement(kind)}
+                                >
+                                    {label}
+                                </Button>
+                            ))}
+                        <Button
+                            size="compact-sm"
+                            variant="light"
+                            disabled={!tab.text}
+                            onClick={() => manager.setText(id, '')}
+                        >
+                            Clear
+                        </Button>
+                        <Button
+                            size="compact-sm"
+                            variant="light"
+                            disabled={!tab.text}
+                            onClick={() => manager.setText(id, formatSql(tab.text))}
+                        >
+                            Format
+                        </Button>
+                        {scope && (
+                            <Button
+                                size="compact-sm"
+                                variant="light"
+                                disabled={!autoSavedSql(scope)}
+                                onClick={() => manager.setText(id, autoSavedSql(scope) ?? tab.text)}
+                            >
+                                Get auto-saved query
+                            </Button>
+                        )}
+                    </div>
+                )}
+
+                <QueryToolbar
+                    state={{
+                        hasConnection: !!profile,
+                        running: tab.running,
+                        canExplain,
+                        canTransact,
+                        inTransaction: tab.inTransaction,
+                        saved: !isQueryDirty(tab) && !!tab.source,
+                        canExport: capabilities.length > 0,
+                        statementNoun: layout.statementNoun,
                     }}
+                    note={profile && !connected ? 'Not connected · connects when you run' : ''}
+                    noFile={!!target}
+                    onAction={onAction}
                 />
             </div>
 
@@ -251,7 +420,7 @@ export function QueryTab({ id }: { id: string }) {
                             className={cx(
                                 'px-3 py-1.5 text-xs',
                                 tab.bottom === item.id
-                                    ? 'border-b-2 border-primary font-medium'
+                                    ? 'border-b-2 border-accent font-medium'
                                     : 'text-dimmed hover:text-fg',
                             )}
                             onClick={() => manager.setBottom(id, item.id)}

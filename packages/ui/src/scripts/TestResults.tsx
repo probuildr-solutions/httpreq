@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconCircleCheck, IconCircleX } from '@tabler/icons-react';
+import { IconCircleCheck, IconCircleX } from '../icons';
 import { SCRIPT_STAGE_LABELS, type ScriptReport } from '@httpreq/shared';
 import { Badge, Text, cx } from '../kit';
 

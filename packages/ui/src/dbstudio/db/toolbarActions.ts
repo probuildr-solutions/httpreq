@@ -45,18 +45,18 @@ export const toolbarActions = (state: ToolbarState): ToolbarAction[] => {
     const idle = state.hasConnection && !state.running;
     const actions: ToolbarAction[] = [
         {
-            id: 'run',
+            id: 'runAll',
             group: 'run',
-            label: 'Run',
-            tooltip: `Run the ${state.statementNoun} at the cursor, or the selection (Ctrl+Enter)`,
+            label: 'Go',
+            tooltip: `Run every ${state.statementNoun}; each result gets its own tab (Ctrl+Shift+Enter)`,
             disabled: !idle,
             variant: 'filled',
         },
         {
-            id: 'runAll',
+            id: 'run',
             group: 'run',
-            label: 'Run all',
-            tooltip: `Run every ${state.statementNoun}; each result gets its own tab (Ctrl+Shift+Enter)`,
+            label: 'Run current',
+            tooltip: `Run the ${state.statementNoun} at the cursor, or the selection (Ctrl+Enter)`,
             disabled: !idle,
             variant: 'light',
         },

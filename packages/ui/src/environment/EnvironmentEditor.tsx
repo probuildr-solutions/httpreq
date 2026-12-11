@@ -12,7 +12,7 @@ import {
     IconTrash,
     IconVariable,
     IconX,
-} from '@tabler/icons-react';
+} from '../icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createId, type EnvironmentVariable } from '@httpreq/shared';
 import { confirmAction } from '../confirm';

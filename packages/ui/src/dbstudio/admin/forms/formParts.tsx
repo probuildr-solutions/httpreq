@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconCheck, IconCopy } from '@tabler/icons-react';
+import { IconCheck, IconCopy } from '../../../icons';
 import type { editor } from 'monaco-editor';
 import { useRef, useState, type ReactNode } from 'react';
 import { CodeEditor } from '../../../editor/CodeEditor';
@@ -22,9 +22,9 @@ export function FormSection({
     className?: string;
 }) {
     return (
-        <section className={cx('flex flex-col gap-2', className)} aria-label={title}>
+        <section className={cx('hr-db-box flex flex-col gap-2', className)} aria-label={title}>
+            <h3 className="hr-db-legend">{title}</h3>
             <div>
-                <h3 className="m-0 text-sm font-semibold">{title}</h3>
                 {description && (
                     <Text size="xs" className="text-dimmed">
                         {description}

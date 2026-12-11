@@ -11,7 +11,7 @@ import {
     type ComponentPropsWithoutRef,
     type ReactNode,
 } from 'react';
-import { IconX } from '@tabler/icons-react';
+import { IconX } from '../icons';
 import { copyText } from '../clipboard';
 import { cx } from './cx';
 import { Loader } from './layout';

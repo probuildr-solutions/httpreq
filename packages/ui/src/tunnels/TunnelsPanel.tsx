@@ -14,7 +14,7 @@ import {
     IconRefresh,
     IconRouter,
     IconTrash,
-} from '@tabler/icons-react';
+} from '../icons';
 import { useMemo, useState } from 'react';
 import {
     createTunnelProfile as newTunnelProfile,

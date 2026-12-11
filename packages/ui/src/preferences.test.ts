@@ -27,6 +27,8 @@ describe('parsePreferences', () => {
             splitRatio: { right: 0.3, bottom: 0.9 },
             sidebarVisible: false,
             sidebarWidth: 560,
+            sidePanelVisible: true,
+            sidePanelWidth: 360,
             statusBarVisible: false,
             generatedHeadersVisible: false,
             zoomLevel: 0,

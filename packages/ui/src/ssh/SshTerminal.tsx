@@ -9,7 +9,7 @@ import {
     IconPlugConnectedX,
     IconRefresh,
     IconTerminal2,
-} from '@tabler/icons-react';
+} from '../icons';
 import { useEffect, useRef } from 'react';
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
@@ -33,7 +33,7 @@ const HAS_SHELL = new Set<SshStatus>(['connecting', 'connected', 'disconnecting'
 
 const THEMES = {
     dark: {
-        background: '#141414',
+        background: '#181818',
         foreground: '#e6e6e6',
         cursor: '#e6e6e6',
         selectionBackground: '#3a3a3a',
@@ -42,7 +42,7 @@ const THEMES = {
         background: '#ffffff',
         foreground: '#1f2328',
         cursor: '#1f2328',
-        selectionBackground: '#cfe2ff',
+        selectionBackground: '#dcdcdc',
     },
 };
 
@@ -50,7 +50,7 @@ const THEMES = {
  * A concrete stack rather than a CSS variable: xterm measures a character cell by rendering with
  * this exact value, and a font it cannot resolve puts every glyph out of step with the grid.
  */
-const FONT_FAMILY = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+const FONT_FAMILY = 'Consolas, Menlo, Monaco, "Courier New", monospace';
 const FONT_SIZE = 13;
 const LINE_HEIGHT = 1.2;
 
@@ -94,6 +94,7 @@ function TerminalSurface({ sessionId, connected }: SurfaceProps) {
             // Deep enough to hold a long build log without holding a session's worth of memory.
             scrollback: 5000,
             cursorBlink: true,
+            smoothScrollDuration: 100,
             allowProposedApi: true,
         });
         const fit = new FitAddon();
@@ -194,7 +195,7 @@ function TerminalSurface({ sessionId, connected }: SurfaceProps) {
         // The padding lives here so the element xterm measures has none: the fit addon derives the
         // grid from its host's content box, and padding on that host is what makes the last column
         // and row overflow. `overflow-hidden` keeps the scrolling inside xterm's own viewport.
-        <div className="min-h-0 flex-1 overflow-hidden bg-white px-2 py-1.5 dark:bg-[#141414]">
+        <div className="min-h-0 flex-1 overflow-hidden bg-white px-2 py-1.5 dark:bg-dark-9">
             {/* A fitted grid rarely divides the host exactly; filling the host keeps the leftover strip
           in the terminal's own background. A thin scrollbar would not cover the last column. */}
             <div

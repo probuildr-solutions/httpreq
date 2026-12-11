@@ -11,7 +11,7 @@ import {
     IconPlus,
     IconSearch,
     IconTerminal2,
-} from '@tabler/icons-react';
+} from '../icons';
 import { flushSync } from 'react-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
@@ -55,7 +55,7 @@ interface Props {
 }
 
 /** Rows are a fixed height (see `ROW` below), which is what makes windowing cheap. */
-const ROW_HEIGHT = 26;
+const ROW_HEIGHT = 22;
 /** Trees up to this size render every row; larger ones render only what is on screen. */
 const VIRTUALIZE_AFTER = 150;
 const OVERSCAN = 12;

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconCheck } from '@tabler/icons-react';
+import { IconCheck } from './icons';
 import { cx } from './kit';
 import {
     memo,
@@ -267,7 +267,7 @@ export const MenuBar = memo(function MenuBar({ menus, commands, mac, altKeyNavig
             ref={barRef}
             role="menubar"
             aria-label="Application menu"
-            className="app-no-drag flex h-full flex-none items-stretch"
+            className="app-no-drag flex h-full flex-none items-center gap-px"
         >
             {visibleMenus.map((menu, index) => {
                 const expanded = open === index;
@@ -280,7 +280,7 @@ export const MenuBar = memo(function MenuBar({ menus, commands, mac, altKeyNavig
                             }}
                             type="button"
                             role="menuitem"
-                            className="flex h-full cursor-default items-center border-0 bg-transparent px-[9px] text-[12.5px] leading-none whitespace-nowrap text-titlebar-fg outline-none hover:bg-chrome-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary data-[open]:bg-chrome-pressed"
+                            className="flex h-[26px] cursor-default items-center rounded-md border-0 bg-transparent px-2 text-[13px] leading-none whitespace-nowrap text-titlebar-fg outline-none hover:bg-chrome-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary data-[open]:bg-chrome-pressed"
                             aria-haspopup="menu"
                             aria-expanded={expanded}
                             aria-controls={expanded ? menuId : undefined}
@@ -310,7 +310,7 @@ export const MenuBar = memo(function MenuBar({ menus, commands, mac, altKeyNavig
                                 id={menuId}
                                 role="menu"
                                 aria-label={menu.label}
-                                className="absolute top-full left-0 z-[400] max-h-[calc(100vh-48px)] min-w-[240px] overflow-y-auto rounded-b-sm border border-line bg-surface py-1 shadow-popup outline-none"
+                                className="absolute top-[calc(100%+4px)] left-0 z-[400] max-h-[calc(100vh-48px)] min-w-[300px] animate-pop overflow-y-auto rounded-lg border border-line bg-popup p-1 shadow-popup outline-none"
                                 onKeyDown={onMenuKeyDown}
                             >
                                 {menu.entries.map((entry, entryIndex) => {
@@ -319,7 +319,7 @@ export const MenuBar = memo(function MenuBar({ menus, commands, mac, altKeyNavig
                                             <div
                                                 key={`sep-${entryIndex}`}
                                                 role="separator"
-                                                className="my-1 h-px bg-line"
+                                                className="-mx-1 my-1 h-px bg-line"
                                             />
                                         );
                                     }
@@ -343,8 +343,8 @@ export const MenuBar = memo(function MenuBar({ menus, commands, mac, altKeyNavig
                                                 entry.role ? !!command.checked : undefined
                                             }
                                             className={cx(
-                                                'grid min-h-[26px] cursor-default grid-cols-[22px_1fr_auto] items-center gap-1.5 py-0 pr-3.5 pl-1.5 text-[12.5px] whitespace-nowrap text-fg outline-none select-none',
-                                                'focus:bg-primary focus:text-primary-fg focus-visible:bg-primary focus-visible:text-primary-fg forced-colors:focus:outline-2 forced-colors:focus:-outline-offset-2 forced-colors:focus:outline-[Highlight]',
+                                                'grid min-h-[26px] cursor-default grid-cols-[18px_1fr_auto] items-center gap-1.5 rounded-md py-0 pr-3 pl-1 text-[13px] whitespace-nowrap text-fg outline-none select-none',
+                                                'focus:bg-chrome-pressed focus-visible:bg-chrome-pressed forced-colors:focus:outline-2 forced-colors:focus:-outline-offset-2 forced-colors:focus:outline-[Highlight]',
                                                 'data-[disabled]:text-dimmed data-[disabled]:opacity-55 data-[disabled]:focus:bg-transparent data-[disabled]:focus:text-dimmed',
                                             )}
                                             onClick={() => activate(entry.command)}
@@ -372,7 +372,7 @@ export const MenuBar = memo(function MenuBar({ menus, commands, mac, altKeyNavig
                                             </span>
                                             <span className="truncate">{command.label}</span>
                                             {shortcut && (
-                                                <span className="pl-6 text-[11.5px] opacity-75">
+                                                <span className="pl-8 text-[12.5px] text-dimmed">
                                                     {formatChord(shortcut, mac)}
                                                 </span>
                                             )}

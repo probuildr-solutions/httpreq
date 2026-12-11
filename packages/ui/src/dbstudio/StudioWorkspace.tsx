@@ -28,7 +28,10 @@ export function StudioWorkspace() {
     const activeQuery = activeId && isQueryTabId(activeId) ? queries[activeId] : undefined;
 
     return (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="studio-workspace">
+        <div
+            className="hr-db-studio flex min-h-0 min-w-0 flex-1 flex-col"
+            data-testid="studio-workspace"
+        >
             <TabStrip />
 
             {activeQuery ? (

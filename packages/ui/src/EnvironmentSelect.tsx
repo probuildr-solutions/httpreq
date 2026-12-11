@@ -3,13 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import {
-    IconCheck,
-    IconChevronDown,
-    IconPencil,
-    IconSettings,
-    IconVariable,
-} from '@tabler/icons-react';
+import { IconCheck, IconChevronDown, IconPencil, IconSettings, IconVariable } from './icons';
 import { memo } from 'react';
 import { usePreferences } from './preferences';
 import { collectionIdOf } from '@httpreq/workspace';

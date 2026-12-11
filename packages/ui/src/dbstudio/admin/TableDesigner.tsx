@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { IconPlus, IconTrash, IconX } from '@tabler/icons-react';
+import { IconPlus, IconTrash, IconX } from '../../icons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     alterTableSql,
@@ -41,6 +41,7 @@ import { useProfiles } from '../db/profiles';
 import { TypeSelect } from './forms/TypeSelect';
 import { useDbManager } from '../db/useDbManager';
 import { patchAdmin, useAdmin } from './adminStore';
+import { Crumbs } from './Crumbs';
 
 const ACTIONS: ReferentialAction[] = [
     'NO ACTION',
@@ -302,7 +303,13 @@ export function TableDesigner({ id }: { id: string }) {
                 message: creating ? 'Table created.' : 'Table changed.',
             });
             const name = design.name;
-            patchAdmin(id, { name, title: name, state: {}, dirty: false });
+            patchAdmin(id, {
+                name,
+                title: name,
+                state: {},
+                dirty: false,
+                ...(creating ? { kind: 'structure' as const } : {}),
+            });
             setState(null);
             // The explorer reloads what is open, in place, so the new structure shows.
             manager.refresh(profileId);
@@ -643,41 +650,8 @@ export function TableDesigner({ id }: { id: string }) {
 
     return (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="table-designer">
-            <div className="box-border flex h-10 flex-none items-center gap-2 border-b border-line bg-chrome px-2">
-                <TextInput
-                    size="xs"
-                    aria-label="Table name"
-                    placeholder="table_name"
-                    value={design.name}
-                    onChange={(e) => edit((d) => ({ ...d, name: e.target.value }))}
-                    className="w-56"
-                />
-                <Text size="xs" className="text-dimmed">
-                    {creating
-                        ? 'New table'
-                        : original && same(design, original)
-                          ? 'No changes'
-                          : 'Unapplied changes'}
-                </Text>
-                <span className="ml-auto" />
-                {!creating && (
-                    <Button
-                        size="xs"
-                        variant="subtle"
-                        onClick={() => setState(null)}
-                        disabled={applying}
-                    >
-                        Reload from server
-                    </Button>
-                )}
-                <Button
-                    size="xs"
-                    loading={applying}
-                    disabled={statements.length === 0}
-                    onClick={() => void apply()}
-                >
-                    {creating ? 'Create table' : 'Apply changes'}
-                </Button>
+            <div className="box-border flex h-8 flex-none items-center border-b border-line bg-chrome px-2">
+                <Crumbs id={id} trail={creating ? 'New table' : 'Edit structure'} />
             </div>
 
             <Tabs
@@ -685,18 +659,44 @@ export function TableDesigner({ id }: { id: string }) {
                 onChange={(v) => v && commit({ ...state, section: v })}
                 className="min-h-0 flex-1"
             >
-                <Tabs.List className="flex-none flex-nowrap overflow-x-auto border-b border-line bg-chrome px-2">
-                    <Tabs.Tab value="columns">Columns ({design.columns.length})</Tabs.Tab>
-                    <Tabs.Tab value="primary">Primary Key</Tabs.Tab>
-                    <Tabs.Tab value="indexes">Indexes ({design.indexes.length})</Tabs.Tab>
-                    <Tabs.Tab value="foreign">Foreign Keys ({design.foreignKeys.length})</Tabs.Tab>
-                    <Tabs.Tab value="unique">Unique Constraints ({design.uniques.length})</Tabs.Tab>
-                    <Tabs.Tab value="checks">Checks ({design.checks.length})</Tabs.Tab>
-                    <Tabs.Tab value="options">Table Options</Tabs.Tab>
-                    <Tabs.Tab value="sql">SQL Preview</Tabs.Tab>
+                <Tabs.List className="hr-db-nav flex-none flex-nowrap overflow-x-auto">
+                    <Tabs.Tab editor value="columns">
+                        Columns ({design.columns.length})
+                    </Tabs.Tab>
+                    <Tabs.Tab editor value="primary">
+                        Primary Key
+                    </Tabs.Tab>
+                    <Tabs.Tab editor value="indexes">
+                        Indexes ({design.indexes.length})
+                    </Tabs.Tab>
+                    <Tabs.Tab editor value="foreign">
+                        Foreign Keys ({design.foreignKeys.length})
+                    </Tabs.Tab>
+                    <Tabs.Tab editor value="unique">
+                        Unique Constraints ({design.uniques.length})
+                    </Tabs.Tab>
+                    <Tabs.Tab editor value="checks">
+                        Checks ({design.checks.length})
+                    </Tabs.Tab>
+                    <Tabs.Tab editor value="options">
+                        Table Options
+                    </Tabs.Tab>
+                    <Tabs.Tab editor value="sql">
+                        SQL Preview
+                    </Tabs.Tab>
                 </Tabs.List>
 
                 <div className="min-h-0 flex-1 overflow-auto p-3">
+                    {creating && (
+                        <TextInput
+                            size="xs"
+                            aria-label="Table name"
+                            placeholder="table_name"
+                            value={design.name}
+                            onChange={(e) => edit((d) => ({ ...d, name: e.target.value }))}
+                            className="mb-3 w-56"
+                        />
+                    )}
                     {problems.length > 0 && (
                         <Alert color="yellow" className="mb-3">
                             {problems.map((problem) => (
@@ -1288,6 +1288,34 @@ export function TableDesigner({ id }: { id: string }) {
                             </pre>
                         </div>
                     )}
+
+                    <div className="mt-3 flex items-center gap-2">
+                        <Button
+                            size="xs"
+                            loading={applying}
+                            disabled={statements.length === 0}
+                            onClick={() => void apply()}
+                        >
+                            {creating ? 'Create table' : 'Apply changes'}
+                        </Button>
+                        {!creating && (
+                            <>
+                                <Button
+                                    size="xs"
+                                    variant="subtle"
+                                    onClick={() => setState(null)}
+                                    disabled={applying}
+                                >
+                                    Reload from server
+                                </Button>
+                                <Text size="xs" className="text-dimmed">
+                                    {original && same(design, original)
+                                        ? 'No changes'
+                                        : 'Unapplied changes'}
+                                </Text>
+                            </>
+                        )}
+                    </div>
                 </div>
             </Tabs>
         </div>

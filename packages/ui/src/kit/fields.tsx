@@ -16,7 +16,7 @@ import {
     type ReactNode,
     type Ref,
 } from 'react';
-import { IconEye, IconEyeOff, IconMinus } from '@tabler/icons-react';
+import { IconEye, IconEyeOff, IconMinus } from '../icons';
 import { ActionIcon } from './buttons';
 import { cx } from './cx';
 import { CONTROL_SIZE, controlSize, inputFrame, type FieldSize } from './fieldStyles';
@@ -392,7 +392,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
                 className={cx(
                     'relative m-0 h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full border border-line bg-neutral-soft transition-colors',
                     'after:absolute after:top-px after:left-px after:size-[16px] after:rounded-full after:bg-white after:shadow-sm after:transition-transform after:content-[""]',
-                    'checked:border-primary checked:bg-primary checked:after:translate-x-4',
+                    'checked:border-primary checked:bg-primary checked:after:translate-x-4 checked:after:bg-primary-fg',
                     'disabled:cursor-default disabled:opacity-50',
                 )}
             />
@@ -543,9 +543,12 @@ export function SegmentedControl({
     size = 'sm',
     fullWidth,
     disabled,
+    flat,
     className,
     ...props
 }: Omit<ComponentPropsWithoutRef<'div'>, 'onChange'> & {
+    /** No surrounding box: plain toolbar buttons, the selected one filled. */
+    flat?: boolean;
     data: Array<SegmentedItem | string>;
     value: string;
     onChange: (value: string) => void;
@@ -558,7 +561,9 @@ export function SegmentedControl({
             role="radiogroup"
             {...props}
             className={cx(
-                'inline-flex rounded-sm border border-line bg-hover p-0.5',
+                flat
+                    ? 'inline-flex gap-0.5'
+                    : 'inline-flex rounded-sm border border-line bg-hover p-0.5',
                 fullWidth && 'flex w-full',
                 className,
             )}
@@ -575,10 +580,13 @@ export function SegmentedControl({
                         disabled={disabled}
                         onClick={() => onChange(item.value)}
                         className={cx(
-                            'flex-1 rounded-xs px-3 font-medium whitespace-nowrap transition-colors',
+                            'flex-1 font-medium whitespace-nowrap transition-colors',
+                            flat ? 'rounded-sm px-2' : 'rounded-xs px-3',
                             size === 'xs' ? 'h-6 text-xs' : 'h-7 text-sm',
                             active
-                                ? 'bg-field text-fg shadow-sm'
+                                ? flat
+                                    ? 'bg-pressed text-fg'
+                                    : 'bg-field text-fg shadow-sm'
                                 : 'text-dimmed hover:text-fg disabled:hover:text-dimmed',
                             disabled && 'opacity-60',
                         )}
