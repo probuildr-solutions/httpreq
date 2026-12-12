@@ -7,7 +7,7 @@ import { IconPlugConnected, IconTrash } from '../icons';
 import { memo, useEffect, useRef, useState } from 'react';
 import type { WebSocketMessage, WebSocketStatus } from '@httpreq/shared';
 import { formatSize } from '../format';
-import { PaneHeader } from '../WorkbenchSplit';
+import { PaneHeader } from '../PaneHeader';
 import {
 	ActionIcon,
 	Badge,

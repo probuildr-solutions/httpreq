@@ -45,6 +45,10 @@ const DASH_DASH = 11;
 const DELIM_MATCH = 12;
 /** Reading the rest of a `DELIMITER x` line. */
 const DELIM_DIRECTIVE = 13;
+/** MySQL: saw the opening of a block comment; the next byte says whether it is executable. */
+const COMMENT_OPEN = 14;
+/** MariaDB: saw `/*M`, which is executable if `!` follows. */
+const COMMENT_OPEN_M = 15;
 
 /* Where the scanner is within the current statement. */
 const BEFORE = 0; // nothing significant yet
@@ -79,6 +83,9 @@ const upper = (b: number) => (b >= 97 && b <= 122 ? b - 32 : b);
  * whitespace and comments belong to the statement that follows them. Ranges that hold no
  * statement (a stray `;`, trailing comments) are not indexed.
  *
+ * MySQL's executable comments (those opening with `/*!`, and MariaDB's `/*M!`) are code, not
+ * comments: the server runs them, and dumps are full of statements that are nothing else.
+ *
  * Not handled, on purpose: `BEGIN ... END` bodies without a `DELIMITER` command (MySQL's own
  * command-line client cannot split those either), and PostgreSQL's `BEGIN ATOMIC` bodies.
  */
@@ -107,9 +114,14 @@ export class SqlScanner {
 	private dollarOpening: number[] = [];
 	private dollarMatched = 0;
 
+	/**
+	 * `keepIndex` off makes the scan run in constant memory: statements are only reported to the
+	 * listener, which is what running a file of any size needs.
+	 */
 	constructor(
 		readonly dialect: SqlDialect = 'mysql',
 		private readonly onStatement?: StatementListener,
+		private readonly options: { keepIndex?: boolean } = {},
 	) {
 		this.mysql = dialect === 'mysql';
 	}
@@ -193,6 +205,29 @@ export class SqlScanner {
 						i++;
 					} else {
 						this.state = NORMAL; // not a dollar quote (`$1`, or just a `$`)
+					}
+					continue;
+				}
+				case COMMENT_OPEN:
+				case COMMENT_OPEN_M: {
+					const b = buffer[i]!;
+					if (b === 33) {
+						// `!`: an executable comment. What is inside is SQL, and starts a statement.
+						if (this.phase === BEFORE) {
+							this.phase = INSIDE;
+							this.kind = StatementKind.Other;
+						}
+						this.state = NORMAL;
+						this.previous = 33;
+						i++;
+					} else if (this.state === COMMENT_OPEN && b === 77) {
+						this.state = COMMENT_OPEN_M;
+						i++;
+					} else {
+						// An ordinary comment after all; this byte is its first.
+						this.previous = this.state === COMMENT_OPEN_M ? 77 : 0;
+						this.state = BLOCK_COMMENT;
+						this.nesting = 1;
 					}
 					continue;
 				}
@@ -287,6 +322,8 @@ export class SqlScanner {
 			if (this.phase === WORD) this.kind = kindFromKeyword(String.fromCharCode(...this.word));
 			const inside =
 				this.state === BLOCK_COMMENT ||
+				this.state === COMMENT_OPEN ||
+				this.state === COMMENT_OPEN_M ||
 				this.state === SQUOTE ||
 				this.state === DQUOTE ||
 				this.state === BTICK ||
@@ -304,7 +341,7 @@ export class SqlScanner {
 
 	/** Adds a statement to the index and tells the listener. */
 	private record(start: number, end: number, flags: number): void {
-		this.index.add(start, end, flags);
+		if (this.options.keepIndex !== false) this.index.add(start, end, flags);
 		this.onStatement?.({ start, end, flags, delimiter: this.currentDelimiter });
 	}
 
@@ -449,7 +486,7 @@ export class SqlScanner {
 				break;
 			case 42: // *
 				if (previous === 47) {
-					this.state = BLOCK_COMMENT;
+					this.state = this.mysql ? COMMENT_OPEN : BLOCK_COMMENT;
 					this.nesting = 1;
 					this.previous = 0;
 				}

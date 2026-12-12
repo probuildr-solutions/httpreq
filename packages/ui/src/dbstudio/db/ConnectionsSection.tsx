@@ -19,6 +19,8 @@ import { useExplorerActions } from './explorerActions';
 import { useAdmin } from '../admin/adminStore';
 import { showOpenTable } from '../admin/tableSections';
 import { useStudioStore } from '../studioStore';
+import { useDbStudio } from '../useDbStudio';
+import { openAdminDialog } from '../admin/dialogStore';
 import { useDbManager } from './useDbManager';
 
 /** The icon kind of an explorer row. */
@@ -235,7 +237,7 @@ export function ConnectionsSection() {
 								onOpen={() => {
 									if (row.kind === 'connection') {
 										if (row.status === 'connected') manager.toggle(row);
-										else void manager.connect(row.profileId);
+										else void connectAndShow(manager, actions, row);
 									} else if (row.kind === 'table' || row.kind === 'view') {
 										// A SQL table has already opened on the first click.
 										if (!isSqlTable(row)) void manager.openTable(row);
@@ -272,6 +274,19 @@ export function ConnectionsSection() {
 		</section>
 	);
 }
+
+/** The servers that have a server screen. */
+const hasServerScreen = (row: ExplorerRow) => row.engine === 'mysql' || row.engine === 'postgresql';
+
+/** Connects, then shows the server's information, as clicking the connected row does. */
+const connectAndShow = async (
+	manager: ReturnType<typeof useDbManager>,
+	actions: ReturnType<typeof useExplorerActions>,
+	row: ExplorerRow,
+) => {
+	if ((await manager.connect(row.profileId)) && hasServerScreen(row))
+		actions.openServer(row, 'overview');
+};
 
 /** The rows a table's screen opens for. */
 const isSqlTable = (row: ExplorerRow) =>
@@ -418,6 +433,18 @@ function RowMenuItems({ row, onDefinition, onRemove }: RowMenuProps) {
 	const profile = useProfiles((state) => state.profiles.find((p) => p.id === row.profileId));
 	const engine = profile?.settings.engine ?? 'mysql';
 	const can = actions.capabilities(row);
+	const { pickFile } = useDbStudio();
+	/** Picks a .sql file and opens the import dialog for this server or database. */
+	const importSql = async () => {
+		const file = await pickFile();
+		if (file)
+			openAdminDialog({
+				kind: 'script',
+				profileId: row.profileId,
+				file,
+				database: row.database,
+			});
+	};
 	const isTable = row.kind === 'table';
 	const isView = row.kind === 'view';
 	const mongo = engine === 'mongodb';
@@ -455,6 +482,9 @@ function RowMenuItems({ row, onDefinition, onRemove }: RowMenuProps) {
 									<Menu.Item onClick={() => actions.createDatabase(row)}>
 										New database…
 									</Menu.Item>
+									<Menu.Item onClick={() => void importSql()}>
+										Import SQL file…
+									</Menu.Item>
 									<Menu.Divider />
 								</>
 							)}
@@ -463,7 +493,7 @@ function RowMenuItems({ row, onDefinition, onRemove }: RowMenuProps) {
 							</Menu.Item>
 						</>
 					) : (
-						<Menu.Item onClick={() => void manager.connect(row.profileId)}>
+						<Menu.Item onClick={() => void connectAndShow(manager, actions, row)}>
 							Connect
 						</Menu.Item>
 					)}
@@ -528,6 +558,9 @@ function RowMenuItems({ row, onDefinition, onRemove }: RowMenuProps) {
 						<Menu.Item onClick={() => actions.relationships(row)}>
 							Show relationships
 						</Menu.Item>
+					)}
+					{relational && (
+						<Menu.Item onClick={() => void importSql()}>Import SQL file…</Menu.Item>
 					)}
 					{can.supportsImport && (
 						<Menu.Item onClick={() => actions.importData(row)}>

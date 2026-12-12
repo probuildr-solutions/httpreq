@@ -51,6 +51,7 @@ export type AdminDialog =
 			kind: 'script';
 			profileId: string | null;
 			file: { token: string; name: string; size: number };
+			database?: string;
 	  }
 	| {
 			kind: 'prompt';

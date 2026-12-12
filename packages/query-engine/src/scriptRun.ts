@@ -12,7 +12,7 @@ import {
 } from '@httpreq/db-core';
 import type { ChunkReader } from '@httpreq/file-engine';
 import type { SqlDialect } from '@httpreq/sql-parser';
-import { streamStatements } from './statements';
+import { streamStatements, type ScriptStatement } from './statements';
 
 export type ScriptState = 'running' | 'done' | 'failed' | 'cancelled';
 
@@ -24,6 +24,30 @@ export interface ScriptOptions {
 	/** First and last byte of the part of the file to run (a selection of statements). */
 	start?: number;
 	end?: number;
+	/**
+	 * Commits about every this many bytes of statements instead of after each one, which is far
+	 * faster for dumps with many small inserts. 0 or absent leaves the server's autocommit on.
+	 */
+	commitBytes?: number;
+	/** The server's packet limit: a longer statement is reported instead of sent. */
+	maxStatementBytes?: number;
+	/**
+	 * Carries on an interrupted run. Statements up to the checkpoint are skipped, except those
+	 * that set up the session (`SET`, `USE`), which are run again on the new connection.
+	 */
+	resume?: ScriptCheckpoint;
+	/** Called each time everything up to a point in the file is committed. */
+	onCheckpoint?: (checkpoint: ScriptCheckpoint) => void;
+	/** Resolves when the run may continue (pausing). */
+	waitIfPaused?: () => Promise<void>;
+}
+
+/** A point in a script up to which everything is committed. */
+export interface ScriptCheckpoint {
+	/** The end of the last committed statement, in bytes. */
+	offset: number;
+	/** Statements run up to there. */
+	executed: number;
 }
 
 export interface ScriptError {
@@ -55,6 +79,34 @@ export interface ScriptProgress {
 
 const MAX_ERRORS = 100;
 const PREVIEW_CHARS = 120;
+/** A deadlock rolls back the whole transaction, not only the statement. */
+const DEADLOCK = 1213;
+/** How long a cancel waits for the running statement to finish before killing it. */
+const CANCEL_GRACE_MS = 1_500;
+
+/** The beginning of a statement on one line, without decoding all of a large one. */
+const previewOf = (bytes: Uint8Array): string =>
+	Buffer.from(bytes.buffer, bytes.byteOffset, Math.min(bytes.length, PREVIEW_CHARS * 4))
+		.toString('utf8')
+		.replace(/\s+/g, ' ')
+		.slice(0, PREVIEW_CHARS);
+
+/** The first words of a statement, past comments and the opening of an executable comment. */
+const headOf = (bytes: Uint8Array): string =>
+	Buffer.from(bytes.buffer, bytes.byteOffset, Math.min(bytes.length, 4096))
+		.toString('latin1')
+		.replace(/^(\s+|--[^\n]*\n|#[^\n]*\n|\/\*(?!M?!)[\s\S]*?\*\/|\/\*M?!\d*)+/, '')
+		.slice(0, 80)
+		.toUpperCase();
+
+/** Statements before which the server commits whatever is open, without being asked. */
+const COMMITS_IMPLICITLY =
+	/^(CREATE|ALTER|DROP|RENAME|TRUNCATE|LOCK|UNLOCK|GRANT|REVOKE|ANALYZE|OPTIMIZE|REPAIR|FLUSH|START|BEGIN|SET\s+AUTOCOMMIT)\b/;
+
+/** Whether a statement only sets up the session, and so is safe and needed to run again. */
+const setsSession = (head: string): boolean =>
+	/^USE\b/.test(head) ||
+	(/^SET\b/.test(head) && !/GLOBAL|GTID_PURGED|^SET\s+PASSWORD/.test(head));
 
 /**
  * Runs an SQL file against a session, statement by statement, reading the file as it goes.
@@ -73,6 +125,11 @@ export class ScriptRun {
 	private lastNotify = 0;
 	private readonly done: Promise<void>;
 	private readonly abort = new AbortController();
+	/** Settles when the running statement has ended, however it ended. */
+	private currentEnded: Promise<void> = Promise.resolve();
+	/** The script is inside a transaction of its own, or has turned autocommit off itself. */
+	private fileTransaction = false;
+	private fileManualCommit = false;
 
 	constructor(
 		session: RelationalSession,
@@ -114,70 +171,172 @@ export class ScriptRun {
 	async cancel(): Promise<void> {
 		this.cancelled = true;
 		this.abort.abort();
-		await this.current?.cancel().catch(() => undefined);
+		const running = this.current;
+		if (!running) return;
+		// Most statements end in milliseconds. Letting one do so means its outcome is known; a
+		// kill that arrives after the server has finished is still reported as a cancellation.
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		await Promise.race([
+			this.currentEnded,
+			new Promise<void>((resolve) => (timer = setTimeout(resolve, CANCEL_GRACE_MS))),
+		]);
+		clearTimeout(timer);
+		if (this.current === running) await running.cancel().catch(() => undefined);
 	}
 
 	private async run(session: RelationalSession, dialect: SqlDialect): Promise<void> {
 		const base = this.options.start ?? 0;
+		const resume = this.options.resume;
+		const commitBytes = this.options.commitBytes ?? 0;
+		if (resume) this.progress.executed = resume.executed;
+		let uncommitted = 0;
+		/** The end of the last statement that has run, committed or not. */
+		let reached: number | undefined;
+		/** A failure has made the point reached unreliable: keep the last checkpoint. */
+		let lost = false;
+		/** A statement was killed part way: whether it took effect is not known. */
+		let interrupted = false;
+		const checkpoint = () => {
+			if (reached !== undefined && !lost)
+				this.options.onCheckpoint?.({ offset: reached, executed: this.progress.executed });
+		};
+		let batching = false;
+		let stopped = false;
 		try {
+			if (commitBytes > 0) {
+				await this.execute(session, 'SET autocommit=0');
+				batching = true;
+			}
 			for await (const statement of streamStatements(this.reader, dialect, {
 				start: this.options.start,
 				end: this.options.end,
 				signal: this.abort.signal,
 			})) {
+				await this.options.waitIfPaused?.();
 				if (this.cancelled) break;
-				this.progress.bytesRead = statement.bytesRead - base;
+				this.progress.bytesRead = statement.end - base;
 				if (statement.malformed) {
 					this.fail(
 						statement.index,
 						statement.line,
-						statement.sql,
+						previewOf(statement.bytes),
 						new DbError(
 							'INVALID_REQUEST',
 							'The script ends inside a quote or comment.',
 						),
 					);
-					if (this.options.onError === 'stop') break;
+					if (this.options.onError === 'stop') {
+						stopped = true;
+						break;
+					}
 					continue;
 				}
-				if (statement.sql.length === 0) continue;
-				this.progress.current = statement.sql.replace(/\s+/g, ' ').slice(0, PREVIEW_CHARS);
+				if (statement.bytes.length === 0) continue;
+				const head = headOf(statement.bytes);
+				const replay = !!resume && statement.end <= resume.offset;
+				if (replay && !setsSession(head)) {
+					this.notify(false);
+					continue;
+				}
+				this.progress.current = previewOf(statement.bytes);
 				this.notify(false);
+				// Commit first where the server would anyway: otherwise rows would be committed
+				// behind the checkpoint's back, and resuming would insert them a second time.
+				const commits = batching && COMMITS_IMPLICITLY.test(head);
+				if (commits && uncommitted > 0 && !this.fileTransaction && !this.fileManualCommit) {
+					await this.execute(session, 'COMMIT');
+					uncommitted = 0;
+					checkpoint();
+				}
 				try {
-					await this.execute(session, statement.sql);
+					const limit = this.options.maxStatementBytes;
+					if (limit && statement.bytes.length >= limit) {
+						throw new DbError(
+							'LIMIT_EXCEEDED',
+							`This statement is ${statement.bytes.length} bytes, more than the server's max_allowed_packet (${limit}). Raise that setting on the server.`,
+						);
+					}
+					await this.execute(session, statement);
+					this.follow(head);
 				} catch (error) {
 					const info = toDbError(error);
-					if (this.cancelled || info.code === 'CANCELLED') break;
-					this.fail(statement.index, statement.line, statement.sql, info);
-					if (this.options.onError === 'stop') {
+					if (this.cancelled || info.code === 'CANCELLED') {
+						interrupted = true;
+						break;
+					}
+					this.fail(statement.index, statement.line, this.progress.current, info);
+					const deadlock = batching && info.server?.number === DEADLOCK;
+					if (deadlock) lost = true;
+					// Without a connection every later statement would fail too.
+					if (this.options.onError === 'stop' || session.alive === false || deadlock) {
 						this.progress.executed++; // it ran, and failed
+						stopped = true;
 						break;
 					}
 				}
+				if (replay) continue;
 				this.progress.executed++;
+				reached = statement.end;
+				uncommitted += statement.bytes.length;
+				const held = this.fileTransaction || this.fileManualCommit;
+				if (!batching) {
+					if (!held) checkpoint();
+				} else if (!held && (commits || uncommitted >= commitBytes)) {
+					await this.execute(session, 'COMMIT');
+					uncommitted = 0;
+					checkpoint();
+				}
 				this.notify(false);
 			}
-			this.progress.state = this.cancelled
-				? 'cancelled'
-				: this.progress.failed > 0 && this.options.onError === 'stop'
-					? 'failed'
-					: 'done';
 		} catch (error) {
 			const info = toDbError(error);
-			this.progress.state = info.code === 'CANCELLED' ? 'cancelled' : 'failed';
-			if (info.code !== 'CANCELLED') this.fail(this.progress.executed, 0, '', info);
-		} finally {
-			delete this.progress.current;
-			this.progress.elapsedMs = Date.now() - this.startedAt;
-			this.notify(true);
+			if (info.code !== 'CANCELLED') {
+				stopped = true;
+				this.fail(this.progress.executed, 0, '', info);
+			}
 		}
+		// What ran before a stop or a cancel is kept, unless the script holds its own transaction.
+		if (batching && session.alive !== false) {
+			try {
+				if (interrupted) {
+					// Back to the last checkpoint, so that resuming repeats nothing.
+					await this.execute(session, 'ROLLBACK');
+				} else if (!this.fileTransaction && !this.fileManualCommit) {
+					await this.execute(session, 'COMMIT');
+					checkpoint();
+				}
+				await this.execute(session, 'SET autocommit=1');
+			} catch (error) {
+				stopped = true;
+				this.fail(this.progress.executed, 0, 'COMMIT', toDbError(error));
+			}
+		}
+		this.progress.state = this.cancelled ? 'cancelled' : stopped ? 'failed' : 'done';
+		delete this.progress.current;
+		this.progress.elapsedMs = Date.now() - this.startedAt;
+		this.notify(true);
 	}
 
-	private async execute(session: RelationalSession, sql: string): Promise<void> {
-		this.current = session.execute(sql, {
+	/** Notes the script's own transaction statements, inside which there is no safe checkpoint. */
+	private follow(head: string): void {
+		if (/^(START\s+TRANSACTION|BEGIN\b)/.test(head)) this.fileTransaction = true;
+		else if (/^(COMMIT|ROLLBACK(?!\s+TO))\b/.test(head)) this.fileTransaction = false;
+		const autocommit = /^SET\b.*?\bAUTOCOMMIT\s*=\s*(0|1|OFF|ON)\b/.exec(head);
+		if (autocommit) this.fileManualCommit = autocommit[1] === '0' || autocommit[1] === 'OFF';
+	}
+
+	private async execute(
+		session: RelationalSession,
+		statement: string | ScriptStatement,
+	): Promise<void> {
+		this.current = session.execute(typeof statement === 'string' ? statement : statement.sql, {
 			timeoutMs: this.options.statementTimeoutMs,
 			pageRows: 1000,
+			// Drivers that can send bytes do, so binary data in the file arrives unchanged.
+			...(typeof statement === 'string' ? {} : { bytes: statement.bytes }),
 		});
+		let ended: () => void = () => undefined;
+		this.currentEnded = new Promise<void>((resolve) => (ended = resolve));
 		try {
 			for await (const event of this.current) {
 				if (event.kind === 'rows') this.progress.rowsReturned += event.rows.length;
@@ -186,6 +345,7 @@ export class ScriptRun {
 			}
 		} finally {
 			this.current = null;
+			ended();
 		}
 	}
 
@@ -196,7 +356,7 @@ export class ScriptRun {
 				statement,
 				line,
 				error: error.toInfo(),
-				preview: sql.replace(/\s+/g, ' ').slice(0, PREVIEW_CHARS),
+				preview: sql,
 			});
 		}
 	}

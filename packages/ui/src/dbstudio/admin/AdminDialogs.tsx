@@ -58,7 +58,13 @@ export function AdminDialogs() {
 			<ImportDialog profileId={dialog.profileId} target={dialog.target} file={dialog.file} />
 		);
 	if (dialog.kind === 'script')
-		return <ScriptDialog profileId={dialog.profileId} file={dialog.file} />;
+		return (
+			<ScriptDialog
+				profileId={dialog.profileId}
+				file={dialog.file}
+				database={dialog.database}
+			/>
+		);
 	return <PromptDialog key={dialog.title} dialog={dialog} />;
 }
 

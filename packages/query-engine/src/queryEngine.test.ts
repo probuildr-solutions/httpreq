@@ -414,6 +414,100 @@ describe('ScriptRun', () => {
 		expect(run.snapshot().totalBytes).toBe(stop - start);
 	});
 
+	it('commits in batches and records where an interrupted run can carry on', async () => {
+		const fake = new FakeSession(() => [end()]);
+		const script = 'SET NAMES utf8mb4;\nINSERT INTO t VALUES (1);\nINSERT INTO t VALUES (2);\n';
+		const points: { offset: number; executed: number }[] = [];
+		const run = new ScriptRun(asSession(fake), readerOf(script), 'mysql', {
+			onError: 'stop',
+			commitBytes: 30,
+			onCheckpoint: (point) => points.push(point),
+		});
+		await run.finished;
+		expect(fake.executed).toEqual([
+			'SET autocommit=0',
+			'SET NAMES utf8mb4',
+			'INSERT INTO t VALUES (1)',
+			'COMMIT',
+			'INSERT INTO t VALUES (2)',
+			'COMMIT',
+			'SET autocommit=1',
+		]);
+		expect(points.at(-1)).toEqual({ offset: script.length - 1, executed: 3 });
+
+		// Carrying on: the session is set up again, what was committed is not run twice.
+		const again = new FakeSession(() => [end()]);
+		const resumed = new ScriptRun(asSession(again), readerOf(script), 'mysql', {
+			onError: 'stop',
+			resume: points[0],
+		});
+		await resumed.finished;
+		expect(again.executed).toEqual(['SET NAMES utf8mb4', 'INSERT INTO t VALUES (2)']);
+		expect(resumed.snapshot().executed).toBe(3);
+	});
+
+	it('commits before a statement that would commit by itself', async () => {
+		const fake = new FakeSession(() => [end()]);
+		const run = new ScriptRun(asSession(fake), readerOf('A;\nUNLOCK TABLES;\nB;'), 'mysql', {
+			onError: 'stop',
+			commitBytes: 1000,
+		});
+		await run.finished;
+		expect(fake.executed).toEqual([
+			'SET autocommit=0',
+			'A',
+			'COMMIT',
+			'UNLOCK TABLES',
+			'COMMIT',
+			'B',
+			'COMMIT',
+			'SET autocommit=1',
+		]);
+	});
+
+	it('takes no checkpoint inside the script’s own transaction', async () => {
+		const fake = new FakeSession((sql) => {
+			if (sql === 'BAD') throw new DbError('QUERY_FAILED', 'no');
+			return [end()];
+		});
+		const points: { offset: number }[] = [];
+		const run = new ScriptRun(asSession(fake), readerOf('A;\nBEGIN;\nB;\nBAD;'), 'mysql', {
+			onError: 'stop',
+			onCheckpoint: (point) => points.push(point),
+		});
+		await run.finished;
+		expect(points.map((p) => p.offset)).toEqual([2]);
+	});
+
+	it('runs executable comments as statements and keeps them apart', async () => {
+		const fake = new FakeSession(() => [end()]);
+		const script =
+			'\uFEFF/*!40101 SET NAMES utf8mb4 */;\n/* note; */\n/*!40014 SET FOREIGN_KEY_CHECKS=0 */;\nSELECT 1;\n';
+		const run = new ScriptRun(asSession(fake), readerOf(script, 5), 'mysql', {
+			onError: 'stop',
+		});
+		await run.finished;
+		expect(fake.executed).toEqual([
+			'/*!40101 SET NAMES utf8mb4 */',
+			'/* note; */\n/*!40014 SET FOREIGN_KEY_CHECKS=0 */',
+			'SELECT 1',
+		]);
+	});
+
+	it('keeps raw bytes that are not valid text', async () => {
+		const bytes = Buffer.concat([
+			Buffer.from("INSERT INTO t VALUES ('"),
+			Buffer.from([0xff, 0x00, 0xfe]),
+			Buffer.from("');"),
+		]);
+		for await (const statement of streamStatements(
+			new ChunkReader(new MemorySource(bytes), 7),
+			'mysql',
+		)) {
+			expect(Buffer.from(statement.bytes)).toEqual(bytes.subarray(0, -1));
+		}
+	});
+
 	it('runs a large script in constant memory', async () => {
 		const fake = new FakeSession(() => [end({ affectedRows: 1 })]);
 		const text = 'INSERT INTO t VALUES (1);\n'.repeat(60_000);

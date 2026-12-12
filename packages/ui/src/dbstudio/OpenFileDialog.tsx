@@ -57,7 +57,12 @@ export function OpenFileDialog() {
 		api.cancelPending();
 		openAdminDialog(
 			kind === 'script'
-				? { kind: 'script', profileId, file: chosen }
+				? {
+						kind: 'script',
+						profileId,
+						file: chosen,
+						database: database.trim() || undefined,
+					}
 				: { kind: 'import', profileId, file: chosen },
 		);
 	};
@@ -191,13 +196,19 @@ export function OpenFileDialog() {
 					<Button
 						size="xs"
 						variant="light"
-						disabled={opening || !manager.available || !IMPORTABLE.has(extension)}
-						title={
-							IMPORTABLE.has(extension)
-								? 'Load the rows or documents of the file into a table or collection'
-								: 'Import reads CSV, JSON, NDJSON and BSON files'
+						disabled={
+							opening ||
+							!manager.available ||
+							!(IMPORTABLE.has(extension) || extension === 'sql')
 						}
-						onClick={() => handOff('import')}
+						title={
+							extension === 'sql'
+								? 'Run the SQL file against a server or database'
+								: IMPORTABLE.has(extension)
+									? 'Load the rows or documents of the file into a table or collection'
+									: 'Import reads SQL, CSV, JSON, NDJSON and BSON files'
+						}
+						onClick={() => handOff(extension === 'sql' ? 'script' : 'import')}
 					>
 						Import into database…
 					</Button>

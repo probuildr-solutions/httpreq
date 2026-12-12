@@ -15,7 +15,7 @@ import {
 } from '@httpreq/db-core';
 import { dialectOf, isSqlEngine } from '@httpreq/db-admin';
 import { ChunkReader, FileSink, openFileSource } from '@httpreq/file-engine';
-import { ScriptRun } from '@httpreq/query-engine';
+import { ScriptRun, type ScriptCheckpoint } from '@httpreq/query-engine';
 import {
 	bsonFormatter,
 	csvFormatter,
@@ -53,6 +53,35 @@ const choice = <T extends string>(
 };
 
 const baseName = (path: string): string => path.replace(/^.*[\\/]/, '');
+
+/** How much of a script a batch commit covers. */
+const SCRIPT_COMMIT_BYTES = 8 * 1024 * 1024;
+
+/** A script checkpoint, with what identifies the file it belongs to. */
+type FileCheckpoint = ScriptCheckpoint & { size: number; mtimeMs: number };
+
+const scriptCheckpoint = (value: unknown): FileCheckpoint => {
+	const c = record(value, 'The checkpoint');
+	return {
+		offset: integer(c.offset, 'The checkpoint offset', 0, Number.MAX_SAFE_INTEGER),
+		executed: integer(c.executed, 'The checkpoint count', 0, Number.MAX_SAFE_INTEGER),
+		size: integer(c.size, 'The checkpoint size', 0, Number.MAX_SAFE_INTEGER),
+		mtimeMs: Number(c.mtimeMs),
+	};
+};
+
+/** The largest statement the server accepts, or undefined when it cannot be read. */
+const maxAllowedPacket = async (session: RelationalSession): Promise<number | undefined> => {
+	let value: number | undefined;
+	for await (const event of session.execute('SELECT @@max_allowed_packet')) {
+		if (event.kind === 'rows') value = Number(event.rows[0]?.[0]) || undefined;
+	}
+	return value;
+};
+
+const runToEnd = async (session: RelationalSession, sql: string): Promise<void> => {
+	for await (const event of session.execute(sql)) void event;
+};
 
 const EXPORT_FORMATS = ['csv', 'json', 'ndjson', 'sql', 'bson'] as const;
 const IMPORT_FORMATS = ['csv', 'json', 'ndjson', 'bson'] as const;
@@ -438,7 +467,7 @@ export class TaskService {
 		);
 		const transaction = choice(
 			request.transaction,
-			['none', 'single'] as const,
+			['none', 'batch', 'single'] as const,
 			'The transaction',
 			'none',
 		);
@@ -446,6 +475,11 @@ export class TaskService {
 			request.statementTimeoutMs === undefined
 				? 0
 				: integer(request.statementTimeoutMs, 'The time limit', 0, 86_400_000);
+		const database =
+			engine === 'mysql'
+				? optionalText(request.database, 'The database', 64)?.trim() || undefined
+				: undefined;
+		const resume = request.resume === undefined ? undefined : scriptCheckpoint(request.resume);
 
 		return this.submit(
 			{
@@ -454,7 +488,9 @@ export class TaskService {
 				source: baseName(path),
 				file: baseName(path),
 				connectionId,
-				database: undefined,
+				database,
+				// One transaction rolls everything back, so there is nothing to carry on from.
+				resumable: engine === 'mysql' && transaction !== 'single',
 			},
 			id,
 			async (context) => {
@@ -462,18 +498,50 @@ export class TaskService {
 				const { source } = await openFileSource(path);
 				const reader = new ChunkReader(source);
 				try {
+					const { size, mtimeMs } = reader;
+					if (resume && (resume.size !== size || resume.mtimeMs !== mtimeMs))
+						throw new DbError(
+							'CONFLICT',
+							'The file has changed since the import stopped. Start it again from the beginning.',
+						);
+					if (database) {
+						const name = dialectOf(engine).quote(database);
+						// An account may use a database it is not allowed to create.
+						await runToEnd(session, `CREATE DATABASE IF NOT EXISTS ${name}`).catch(
+							() => undefined,
+						);
+						await runToEnd(session, `USE ${name}`);
+					}
+					// No statement of a file under 1 MiB can be too large for a server.
+					const maxStatementBytes =
+						engine === 'mysql' && size > 1024 * 1024
+							? await maxAllowedPacket(session)
+							: undefined;
 					if (transaction === 'single') await session.begin();
 					const run = new ScriptRun(session, reader, engine, {
 						onError,
 						statementTimeoutMs: timeout,
+						maxStatementBytes,
+						commitBytes:
+							engine === 'mysql' && transaction === 'batch' ? SCRIPT_COMMIT_BYTES : 0,
+						resume,
+						waitIfPaused: () => context.waitIfPaused(),
+						...(engine !== 'mysql' || transaction === 'single'
+							? {}
+							: {
+									onCheckpoint: (point: ScriptCheckpoint) =>
+										context.checkpoint({ ...point, size, mtimeMs }),
+								}),
 					});
 					let seen = 0;
 					const unsubscribe = run.onChange((progress) => {
 						context.report({
-							stage: progress.current ? 'Running' : 'Finishing',
+							stage: progress.current
+								? `Running statement ${(progress.executed + 1).toLocaleString('en-US')}`
+								: 'Finishing',
 							bytesProcessed: progress.bytesRead,
 							totalBytes: progress.totalBytes,
-							rowsProcessed: progress.executed,
+							rowsProcessed: progress.affectedRows,
 							message: progress.current,
 						});
 						for (; seen < progress.errors.length; seen++) {

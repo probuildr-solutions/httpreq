@@ -211,6 +211,11 @@ export interface ExecuteOptions {
 	pageRows?: number;
 	/** Overrides the connection's statement timeout. */
 	timeoutMs?: number;
+	/**
+	 * The statement as bytes, sent in place of the text by drivers that can (MySQL), so that raw
+	 * binary data in a script file reaches the server unchanged.
+	 */
+	bytes?: Uint8Array;
 	signal?: AbortSignal;
 }
 
