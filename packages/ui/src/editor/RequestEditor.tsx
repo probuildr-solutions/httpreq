@@ -17,7 +17,6 @@ import {
 	syncPathVariables,
 	type HttpMethod,
 	type HttpRequest,
-	type KeyValueItem,
 	type ProtocolId,
 } from '@httpreq/shared';
 import { getAncestors, paramsFromUrl, urlWithParams } from '@httpreq/workspace';
@@ -60,11 +59,10 @@ import { PathVariablesTable } from './PathVariablesTable';
 import { ScriptsPanel } from './ScriptsPanel';
 import { SettingsPanel } from './SettingsPanel';
 import { SharingPanel } from './SharingPanel';
+import { Count } from './TabMarks';
+import { countEnabled, DOT } from './tabSummary';
 import { UrlBar, type SaveState } from './UrlBar';
 import { Tabs, cx, notifications } from '../kit';
-
-const countEnabled = (items: KeyValueItem[]) =>
-	items.filter((item) => item.enabled && item.key.trim() !== '').length;
 
 interface Props {
 	requestId: string;
@@ -82,20 +80,6 @@ interface Props {
 
 /** The scrolling content area under the tabs. */
 const PANEL = 'min-h-0 flex-1 overflow-auto p-2.5';
-/** A small teal dot on a tab whose section has something configured. */
-const DOT = 'ml-1 inline-block size-1.5 rounded-full bg-teal-6 align-middle';
-
-function Count({ value }: { value: number }) {
-	return value > 0 ? (
-		<span
-			className="ml-1 inline-grid h-[17px] min-w-[17px] place-items-center rounded-[9px] bg-primary-soft px-[5px] text-[10.5px] leading-none font-semibold text-primary-text"
-			aria-label={`${value} enabled`}
-		>
-			{value}
-		</span>
-	) : null;
-}
-
 export function RequestEditor({
 	requestId,
 	desktop,

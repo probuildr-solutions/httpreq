@@ -46,7 +46,7 @@ import { closeTabs as closeRequestTabs } from './closeTabs';
 import { useShortcutManager, type CommandMap } from './commands';
 import { ConfirmDialog } from './ConfirmDialog';
 import { browserConnectivityProbe, useConnectivityMonitor } from './connectivity';
-import { resetConnections } from './connections';
+import { resetConnections, useConnectionsStore } from './connections';
 import { AboutDialog, SettingsDialog, ShortcutsDialog } from './Dialogs';
 import { preloadEditor } from './editor/preloadEditor';
 import { RequestEditor } from './editor/RequestEditor';
@@ -92,6 +92,7 @@ import { MqttContext, useMqttManager } from './mqtt/useMqtt';
 import { ProtocolServicesContext, createProtocolServices } from './protocols/services';
 import { WebSocketContext, useWebSocketManager } from './websocket/useWebSockets';
 import { WebSocketEditor } from './websocket/WebSocketEditor';
+import { WebSocketMessages } from './websocket/WebSocketMessages';
 import { WorkbenchTabs } from './WorkbenchTabs';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 
@@ -208,6 +209,10 @@ export function HttpReqApp({
 	const requests = useWorkbenchStore((state) => state.workspace.requests);
 	const activeEnvironmentId = useWorkbenchStore((state) => state.workspace.activeEnvironmentId);
 	const activeId = useWorkbenchStore((state) => state.activeRequestId);
+	const socketBusy = useConnectionsStore((state) => {
+		const status = activeId ? state.sockets[activeId]?.status : undefined;
+		return status === 'connecting' || status === 'disconnecting';
+	});
 	const activeProtocol = useWorkbenchStore((state) => {
 		const request = state.activeRequestId
 			? editableRequest(state, state.activeRequestId)
@@ -642,8 +647,11 @@ export function HttpReqApp({
 		/>
 	) : null;
 
-	// An HTTP request's response is a panel of its own beside or under the request, like the results
-	// of Database Studio. WebSocket, MQTT, environment and terminal tabs keep their own layouts.
+	// An HTTP request's response, and a WebSocket's message log, are a panel of their own beside or
+	// under the request, like the results of Database Studio. MQTT, environment and terminal tabs
+	// keep their own layouts.
+	const socketMessages =
+		!studioActive && !sshStudioActive && !!activeId && activeKind === 'websocket';
 	const requestResponse =
 		!studioActive &&
 		!sshStudioActive &&
@@ -731,6 +739,11 @@ export function HttpReqApp({
 															) : (
 																<NoResults />
 															)
+														) : socketMessages && activeId ? (
+															<WebSocketMessages
+																key={activeId}
+																requestId={activeId}
+															/>
 														) : requestResponse && activeId ? (
 															<ActiveResponse
 																requestId={activeId}
@@ -742,10 +755,16 @@ export function HttpReqApp({
 														) : undefined
 													}
 													resultsLabel={
-														studioActive ? 'Results' : 'Response'
+														studioActive
+															? 'Results'
+															: socketMessages
+																? 'WebSocket messages'
+																: 'Response'
 													}
 													resultsRef={responseRef}
-													resultsBusy={sending}
+													resultsBusy={
+														socketMessages ? socketBusy : sending
+													}
 													footer={
 														statusBarVisible ? (
 															<StatusBar
