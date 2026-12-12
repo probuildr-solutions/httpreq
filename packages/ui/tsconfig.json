@@ -1,45 +1,45 @@
 {
-    "extends": "../../tsconfig.base.json",
-    "compilerOptions": {
-        "composite": true,
-        "declaration": true,
-        "emitDeclarationOnly": true,
-        "outDir": "dist-types"
-    },
-    "include": ["src"],
-    "references": [
-        {
-            "path": "../shared"
-        },
-        {
-            "path": "../api-client"
-        },
-        {
-            "path": "../storage"
-        },
-        {
-            "path": "../workspace"
-        },
-        {
-            "path": "../scripting"
-        },
-        {
-            "path": "../codegen"
-        },
-        {
-            "path": "../editor-core"
-        },
-        {
-            "path": "../sql-parser"
-        },
-        {
-            "path": "../document-engine"
-        },
-        {
-            "path": "../db-core"
-        },
-        {
-            "path": "../db-admin"
-        }
-    ]
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"composite": true,
+		"declaration": true,
+		"emitDeclarationOnly": true,
+		"outDir": "dist-types"
+	},
+	"include": ["src"],
+	"references": [
+		{
+			"path": "../shared"
+		},
+		{
+			"path": "../api-client"
+		},
+		{
+			"path": "../storage"
+		},
+		{
+			"path": "../workspace"
+		},
+		{
+			"path": "../scripting"
+		},
+		{
+			"path": "../codegen"
+		},
+		{
+			"path": "../editor-core"
+		},
+		{
+			"path": "../sql-parser"
+		},
+		{
+			"path": "../document-engine"
+		},
+		{
+			"path": "../db-core"
+		},
+		{
+			"path": "../db-admin"
+		}
+	]
 }

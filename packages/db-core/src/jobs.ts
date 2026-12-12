@@ -14,18 +14,18 @@ export type JobKind = 'index' | 'search' | 'query' | 'script' | 'import' | 'expo
 export type JobState = 'queued' | 'running' | 'paused' | 'done' | 'failed' | 'cancelled';
 
 export interface JobProgress {
-    /** Units completed (bytes, rows, statements: the job kind decides). */
-    done: number;
-    /** Total units when known up front; absent for open-ended work such as a cursor. */
-    total?: number;
+	/** Units completed (bytes, rows, statements: the job kind decides). */
+	done: number;
+	/** Total units when known up front; absent for open-ended work such as a cursor. */
+	total?: number;
 }
 
 export interface JobSnapshot {
-    id: string;
-    kind: JobKind;
-    state: JobState;
-    progress: JobProgress;
-    error?: DbErrorInfo;
+	id: string;
+	kind: JobKind;
+	state: JobState;
+	progress: JobProgress;
+	error?: DbErrorInfo;
 }
 
 const TERMINAL: ReadonlySet<JobState> = new Set(['done', 'failed', 'cancelled']);

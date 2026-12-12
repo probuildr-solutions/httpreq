@@ -16,7 +16,7 @@ export const scriptEngine = (): ScriptEngine => (engine ??= new QuickJsScriptEng
 
 /** A script session for one send, or null when the request has no scripts (nothing to load). */
 export const createScriptSession = (
-    request: HttpRequest,
-    environment: Environment | null,
+	request: HttpRequest,
+	environment: Environment | null,
 ): ScriptSession | null =>
-    ScriptSession.hasScripts(request) ? new ScriptSession(scriptEngine(), environment) : null;
+	ScriptSession.hasScripts(request) ? new ScriptSession(scriptEngine(), environment) : null;

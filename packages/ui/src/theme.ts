@@ -9,6 +9,6 @@
  * `tailwind.css`, which is where the design system defines them.
  */
 export const UI_FONT_FAMILY =
-    "Poppins, 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
+	"'Segoe WPC', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Ubuntu, 'Helvetica Neue', Arial, sans-serif";
 export const MONO_FONT_FAMILY =
-    "'JetBrains Mono', 'Cascadia Code', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace";
+	"Consolas, Menlo, Monaco, 'Droid Sans Mono', 'Courier New', monospace";

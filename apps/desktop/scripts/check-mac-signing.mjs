@@ -31,39 +31,39 @@ const problems = signingProblems(process.env);
 const trusted = problems.length === 0;
 
 const status = trusted
-    ? 'Developer ID signed and notarized: macOS will open it without a prompt.'
-    : `Not trusted by Gatekeeper: ${problems.length} thing(s) missing.`;
+	? 'Developer ID signed and notarized: macOS will open it without a prompt.'
+	: `Not trusted by Gatekeeper: ${problems.length} thing(s) missing.`;
 console.log(status);
 for (const problem of problems) console.log(`  - ${problem}`);
 
 if (process.env.GITHUB_STEP_SUMMARY) {
-    appendFileSync(
-        process.env.GITHUB_STEP_SUMMARY,
-        `### macOS signing\n\n` +
-            `| Credential | Status |\n| --- | --- |\n` +
-            `| Developer ID Application | ${signing.application ? 'set' : '**missing**'} |\n` +
-            `| Developer ID Installer (.pkg) | ${signing.installer ? 'set' : '**missing**'} |\n` +
-            `| Notarization | ${signing.notarization ?? '**missing**'} |\n\n` +
-            (trusted ? '' : 'See docs/distribution.md for how to set them up.\n'),
-    );
+	appendFileSync(
+		process.env.GITHUB_STEP_SUMMARY,
+		`### macOS signing\n\n` +
+			`| Credential | Status |\n| --- | --- |\n` +
+			`| Developer ID Application | ${signing.application ? 'set' : '**missing**'} |\n` +
+			`| Developer ID Installer (.pkg) | ${signing.installer ? 'set' : '**missing**'} |\n` +
+			`| Notarization | ${signing.notarization ?? '**missing**'} |\n\n` +
+			(trusted ? '' : 'See docs/distribution.md for how to set them up.\n'),
+	);
 }
 
 if (trusted) {
-    // From here on the build and its checks must produce Developer ID signed packages, or fail.
-    if (release && !allowed && process.env.GITHUB_ENV) {
-        appendFileSync(process.env.GITHUB_ENV, 'HTTPREQ_REQUIRE_SIGNING=1\n');
-    }
-    process.exit(0);
+	// From here on the build and its checks must produce Developer ID signed packages, or fail.
+	if (release && !allowed && process.env.GITHUB_ENV) {
+		appendFileSync(process.env.GITHUB_ENV, 'HTTPREQ_REQUIRE_SIGNING=1\n');
+	}
+	process.exit(0);
 }
 
 if (release && !allowed) {
-    console.error(
-        `::error title=macOS packages would not open without a Gatekeeper warning::${problems.join(' ')} ` +
-            'Add the secrets, or allow an unsigned release with the allow_unsigned_mac input or the ALLOW_UNSIGNED_MAC_RELEASE repository variable.',
-    );
-    process.exit(1);
+	console.error(
+		`::error title=macOS packages would not open without a Gatekeeper warning::${problems.join(' ')} ` +
+			'Add the secrets, or allow an unsigned release with the allow_unsigned_mac input or the ALLOW_UNSIGNED_MAC_RELEASE repository variable.',
+	);
+	process.exit(1);
 }
 
 console.log(
-    `::warning title=macOS packages are not notarized::${release ? 'Releasing unsigned on request. ' : 'Not a release, so this is only a warning. '}${problems.join(' ')}`,
+	`::warning title=macOS packages are not notarized::${release ? 'Releasing unsigned on request. ' : 'Not a release, so this is only a warning. '}${problems.join(' ')}`,
 );

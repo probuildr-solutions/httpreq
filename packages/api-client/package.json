@@ -1,18 +1,18 @@
 {
-    "name": "@httpreq/api-client",
-    "version": "0.8.0",
-    "author": {
-        "name": "Yamatri Reddy",
-        "email": "yamatrireddy94@gmail.com"
-    },
-    "license": "GPL-3.0-only",
-    "type": "module",
-    "exports": {
-        ".": "./src/index.ts"
-    },
-    "dependencies": {
-        "@httpreq/shared": "*",
-        "@httpreq/workspace": "*",
-        "protobufjs": "^7.5.4"
-    }
+	"name": "@httpreq/api-client",
+	"version": "0.8.0",
+	"author": {
+		"name": "Yamatri Reddy",
+		"email": "yamatrireddy94@gmail.com"
+	},
+	"license": "GPL-3.0-only",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"dependencies": {
+		"@httpreq/shared": "*",
+		"@httpreq/workspace": "*",
+		"protobufjs": "^8.8.1"
+	}
 }

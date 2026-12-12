@@ -12,10 +12,10 @@ import { SECTION_LABEL } from './styles';
  * up exactly with the request tab strip beside it (`--hr-strip-height`) whichever view is open.
  */
 export function PanelHeader({ title, children }: { title: string; children?: ReactNode }) {
-    return (
-        <div className="box-border flex h-[var(--hr-strip-height)] flex-none items-center gap-0.5 border-b border-line pr-1.5 pl-3">
-            <h2 className={cx('m-0 flex-1', SECTION_LABEL)}>{title}</h2>
-            {children}
-        </div>
-    );
+	return (
+		<div className="box-border flex h-[var(--hr-strip-height)] flex-none items-center gap-0.5 pr-1.5 pl-3">
+			<h2 className={cx('m-0 flex-1', SECTION_LABEL)}>{title}</h2>
+			{children}
+		</div>
+	);
 }

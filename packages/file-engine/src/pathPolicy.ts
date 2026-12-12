@@ -11,7 +11,7 @@ const MAX_PATH_CHARS = 4096;
 const WINDOWS_DEVICE_NAME = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout\$)(\..*)?$/i;
 
 const isWindowsAbsolute = (path: string): boolean =>
-    /^[a-zA-Z]:[\\/]/.test(path) || /^\\\\[^\\/?.]/.test(path);
+	/^[a-zA-Z]:[\\/]/.test(path) || /^\\\\[^\\/?.]/.test(path);
 
 const isPosixAbsolute = (path: string): boolean => path.startsWith('/');
 
@@ -26,26 +26,26 @@ const isPosixAbsolute = (path: string): boolean => path.startsWith('/');
  * ordinary files and are allowed.
  */
 export const assertSafeLocalPath = (path: unknown): string => {
-    if (typeof path !== 'string' || path.length === 0) {
-        throw new DbError('INVALID_REQUEST', 'A file path is required.');
-    }
-    if (path.length > MAX_PATH_CHARS) {
-        throw new DbError('INVALID_REQUEST', 'The file path is too long.');
-    }
-    if (path.includes('\0')) {
-        throw new DbError('INVALID_REQUEST', 'The file path contains an invalid character.');
-    }
-    if (path.startsWith('\\\\.\\') || path.startsWith('\\\\?\\') || path.startsWith('//./')) {
-        throw new DbError('INVALID_REQUEST', 'Device paths cannot be opened.');
-    }
-    if (!isWindowsAbsolute(path) && !isPosixAbsolute(path)) {
-        throw new DbError('INVALID_REQUEST', 'The file path must be absolute.');
-    }
-    const last = path.split(/[\\/]/).pop() ?? '';
-    if (WINDOWS_DEVICE_NAME.test(last) && !isPosixAbsolute(path)) {
-        throw new DbError('INVALID_REQUEST', 'That name refers to a device, not a file.');
-    }
-    return path;
+	if (typeof path !== 'string' || path.length === 0) {
+		throw new DbError('INVALID_REQUEST', 'A file path is required.');
+	}
+	if (path.length > MAX_PATH_CHARS) {
+		throw new DbError('INVALID_REQUEST', 'The file path is too long.');
+	}
+	if (path.includes('\0')) {
+		throw new DbError('INVALID_REQUEST', 'The file path contains an invalid character.');
+	}
+	if (path.startsWith('\\\\.\\') || path.startsWith('\\\\?\\') || path.startsWith('//./')) {
+		throw new DbError('INVALID_REQUEST', 'Device paths cannot be opened.');
+	}
+	if (!isWindowsAbsolute(path) && !isPosixAbsolute(path)) {
+		throw new DbError('INVALID_REQUEST', 'The file path must be absolute.');
+	}
+	const last = path.split(/[\\/]/).pop() ?? '';
+	if (WINDOWS_DEVICE_NAME.test(last) && !isPosixAbsolute(path)) {
+		throw new DbError('INVALID_REQUEST', 'That name refers to a device, not a file.');
+	}
+	return path;
 };
 
 /** The file name to show in the UI: never the directory, which can name the user. */

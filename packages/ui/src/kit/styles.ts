@@ -9,9 +9,9 @@
  * labels it reads as something to click, in both colour schemes.
  */
 export const PICKER_TRIGGER =
-    'inline-flex items-center gap-1.5 rounded-sm border border-line-strong bg-field text-xs text-fg ' +
-    'hover:border-line-stronger hover:bg-hover aria-expanded:border-primary ' +
-    'focus-visible:outline-offset-1 disabled:cursor-progress disabled:opacity-60';
+	'inline-flex items-center gap-1.5 rounded-sm border border-line-strong bg-field text-xs text-fg ' +
+	'hover:border-line-stronger hover:bg-hover aria-expanded:border-primary ' +
+	'focus-visible:outline-offset-1 disabled:cursor-progress disabled:opacity-60';
 
 /** A name inside a picker or menu row: one line, truncated, so a long name never widens the control. */
 export const TRUNCATE_NAME = 'block truncate';

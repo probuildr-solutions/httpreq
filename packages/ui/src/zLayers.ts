@@ -13,15 +13,17 @@
  * layer here rather than an arbitrary large number at the call site.
  */
 export const Z_LAYERS = {
-    /** The title bar. Above the navbar so its menus drop over the sidebar, below every dialog. */
-    header: 150,
-    /** The default for `Modal`: an ordinary, self-contained dialog. */
-    dialog: 200,
-    /** A confirmation raised from inside a dialog, which has to be answered before it. */
-    confirm: 300,
-    /**
-     * Host-key verification. It interrupts a connection started from another dialog, so it sits
-     * above everything else the user can have open.
-     */
-    hostKey: 400,
+	/** The title bar. Above the navbar so its menus drop over the sidebar, below every dialog. */
+	header: 150,
+	/** The default for `Modal`: an ordinary, self-contained dialog. */
+	dialog: 200,
+	/** A confirmation raised from inside a dialog, which has to be answered before it. */
+	confirm: 300,
+	/**
+	 * Host-key verification. It interrupts a connection started from another dialog, so it sits
+	 * above everything else the user can have open.
+	 */
+	hostKey: 400,
+	/** The full-window loader, over everything while a workspace is being swapped. */
+	loading: 500,
 } as const;

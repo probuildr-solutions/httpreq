@@ -9,8 +9,8 @@
  * "unsupported" result instead of an error.
  */
 export class UnsupportedCombination extends Error {
-    constructor(message: string) {
-        super(message);
-        this.name = 'UnsupportedCombination';
-    }
+	constructor(message: string) {
+		super(message);
+		this.name = 'UnsupportedCombination';
+	}
 }

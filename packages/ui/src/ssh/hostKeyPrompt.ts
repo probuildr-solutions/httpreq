@@ -14,9 +14,9 @@
  * The other half of the arrangement is in `HostKeyDialog`, which takes its own stacking layer.
  */
 export const yieldToHostKeyPrompt = (pending: boolean) =>
-    ({
-        trapFocus: !pending,
-        closeOnEscape: !pending,
-        closeOnClickOutside: !pending,
-        styles: { content: { pointerEvents: pending ? 'none' : undefined } },
-    }) as const;
+	({
+		trapFocus: !pending,
+		closeOnEscape: !pending,
+		closeOnClickOutside: !pending,
+		styles: { content: { pointerEvents: pending ? 'none' : undefined } },
+	}) as const;

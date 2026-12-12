@@ -12,6 +12,6 @@ import { activeEnvironment, useWorkbenchStore } from '../store';
  * the store (not captured) so a request always sees the state at the time it is sent.
  */
 export const pipelineContext = (): PipelineContext => {
-    const { workspace } = useWorkbenchStore.getState();
-    return { workspace, environment: activeEnvironment(workspace), readFile: readAttachment };
+	const { workspace } = useWorkbenchStore.getState();
+	return { workspace, environment: activeEnvironment(workspace), readFile: readAttachment };
 };

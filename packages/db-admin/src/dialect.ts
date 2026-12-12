@@ -12,44 +12,44 @@ import { MYSQL_TYPES, POSTGRES_TYPES, typeNames, type DataTypeInfo } from './typ
  * name; adding an engine means adding a dialect.
  */
 export interface ObjectName {
-    /** The database (MySQL) or the schema inside the connected database (PostgreSQL). */
-    schema?: string;
-    database?: string;
-    name: string;
+	/** The database (MySQL) or the schema inside the connected database (PostgreSQL). */
+	schema?: string;
+	database?: string;
+	name: string;
 }
 
 /** A value the editor can write into a statement. */
 export type SqlValue =
-    | { kind: 'null' }
-    | { kind: 'default' }
-    | { kind: 'text'; value: string }
-    | { kind: 'number'; value: string }
-    | { kind: 'boolean'; value: boolean }
-    | { kind: 'json'; value: string }
-    | { kind: 'binary'; hex: string };
+	| { kind: 'null' }
+	| { kind: 'default' }
+	| { kind: 'text'; value: string }
+	| { kind: 'number'; value: string }
+	| { kind: 'boolean'; value: boolean }
+	| { kind: 'json'; value: string }
+	| { kind: 'binary'; hex: string };
 
 export interface SqlDialect {
-    readonly id: 'mysql' | 'postgresql';
-    quote(identifier: string): string;
-    /** `db`.`table` or "schema"."table". */
-    qualify(name: ObjectName): string;
-    literal(value: SqlValue): string;
-    /** The data types the table designer offers, with what each one takes. */
-    readonly typeCatalog: readonly DataTypeInfo[];
-    /** The type names of `typeCatalog`. */
-    readonly dataTypes: readonly string[];
-    /** Types that take a length or precision, as shown in the designer. */
-    readonly lengthTypes: ReadonlySet<string>;
-    /** Whether a column can be marked auto increment / identity. */
-    autoIncrementClause(type: string): string;
-    /** Appended to a statement that changes one row, so a duplicate match cannot change two. */
-    readonly limitOneOnWrite: boolean;
-    /** How one page is requested. */
-    page(limit: number, offset: number): string;
-    /** A case-insensitive "contains" test for the filter bar. */
-    containsOperator: string;
-    /** The shared hint for the editor's language. */
-    readonly language: 'mysql' | 'pgsql';
+	readonly id: 'mysql' | 'postgresql';
+	quote(identifier: string): string;
+	/** `db`.`table` or "schema"."table". */
+	qualify(name: ObjectName): string;
+	literal(value: SqlValue): string;
+	/** The data types the table designer offers, with what each one takes. */
+	readonly typeCatalog: readonly DataTypeInfo[];
+	/** The type names of `typeCatalog`. */
+	readonly dataTypes: readonly string[];
+	/** Types that take a length or precision, as shown in the designer. */
+	readonly lengthTypes: ReadonlySet<string>;
+	/** Whether a column can be marked auto increment / identity. */
+	autoIncrementClause(type: string): string;
+	/** Appended to a statement that changes one row, so a duplicate match cannot change two. */
+	readonly limitOneOnWrite: boolean;
+	/** How one page is requested. */
+	page(limit: number, offset: number): string;
+	/** A case-insensitive "contains" test for the filter bar. */
+	containsOperator: string;
+	/** The shared hint for the editor's language. */
+	readonly language: 'mysql' | 'pgsql';
 }
 
 const doubleQuote = (value: string) => `"${value.replace(/"/g, '""')}"`;
@@ -60,9 +60,9 @@ const withoutNul = (value: string): string => value.split(String.fromCharCode(0)
 const stringLiteral = (value: string): string => `'${withoutNul(value).replace(/'/g, "''")}'`;
 
 const hexOf = (value: string): string =>
-    Array.from(new TextEncoder().encode(value), (byte) => byte.toString(16).padStart(2, '0')).join(
-        '',
-    );
+	Array.from(new TextEncoder().encode(value), (byte) => byte.toString(16).padStart(2, '0')).join(
+		'',
+	);
 
 /**
  * A MySQL string. Whether a backslash escapes depends on the session's sql_mode
@@ -70,95 +70,95 @@ const hexOf = (value: string): string =>
  * in every mode.
  */
 const mysqlString = (value: string): string =>
-    value.includes(String.fromCharCode(92))
-        ? `CONVERT(X'${hexOf(withoutNul(value))}' USING utf8mb4)`
-        : stringLiteral(value);
+	value.includes(String.fromCharCode(92))
+		? `CONVERT(X'${hexOf(withoutNul(value))}' USING utf8mb4)`
+		: stringLiteral(value);
 
 const isNumberText = (text: string) => /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(text.trim());
 
 const commonLiteral = (
-    value: SqlValue,
-    text: (v: string) => string,
-    binary: (hex: string) => string,
-    boolean: (v: boolean) => string,
+	value: SqlValue,
+	text: (v: string) => string,
+	binary: (hex: string) => string,
+	boolean: (v: boolean) => string,
 ): string => {
-    switch (value.kind) {
-        case 'null':
-            return 'NULL';
-        case 'default':
-            return 'DEFAULT';
-        case 'number':
-            // Only text that is a number is written bare; anything else becomes a string, never code.
-            return isNumberText(value.value) ? value.value.trim() : text(value.value);
-        case 'boolean':
-            return boolean(value.value);
-        case 'binary':
-            return binary(value.hex.replace(/[^0-9a-fA-F]/g, ''));
-        case 'json':
-        case 'text':
-            return text(value.value);
-    }
+	switch (value.kind) {
+		case 'null':
+			return 'NULL';
+		case 'default':
+			return 'DEFAULT';
+		case 'number':
+			// Only text that is a number is written bare; anything else becomes a string, never code.
+			return isNumberText(value.value) ? value.value.trim() : text(value.value);
+		case 'boolean':
+			return boolean(value.value);
+		case 'binary':
+			return binary(value.hex.replace(/[^0-9a-fA-F]/g, ''));
+		case 'json':
+		case 'text':
+			return text(value.value);
+	}
 };
 
 /** The types that take a length, precision or fractional digits, plus any kept for compatibility. */
 const lengthTypesOf = (
-    catalog: readonly DataTypeInfo[],
-    extra: readonly string[] = [],
+	catalog: readonly DataTypeInfo[],
+	extra: readonly string[] = [],
 ): ReadonlySet<string> =>
-    new Set([
-        ...catalog.filter((type) => type.params !== 'none').map((type) => type.name),
-        ...extra,
-    ]);
+	new Set([
+		...catalog.filter((type) => type.params !== 'none').map((type) => type.name),
+		...extra,
+	]);
 
 export const mysqlDialect: SqlDialect = {
-    id: 'mysql',
-    language: 'mysql',
-    quote: backtick,
-    qualify: ({ database, schema, name }) =>
-        `${database || schema ? `${backtick((database ?? schema)!)}.` : ''}${backtick(name)}`,
-    literal: (value) =>
-        commonLiteral(
-            value,
-            mysqlString,
-            (hex) => (hex ? `X'${hex}'` : "''"),
-            (v) => (v ? '1' : '0'),
-        ),
-    typeCatalog: MYSQL_TYPES,
-    dataTypes: typeNames(MYSQL_TYPES),
-    // Integer display widths are deprecated but still read from servers, so a length is kept.
-    lengthTypes: lengthTypesOf(MYSQL_TYPES, ['tinyint', 'smallint', 'mediumint', 'int', 'bigint']),
-    autoIncrementClause: () => 'AUTO_INCREMENT',
-    limitOneOnWrite: true,
-    page: (limit, offset) => (offset > 0 ? `LIMIT ${limit} OFFSET ${offset}` : `LIMIT ${limit}`),
-    containsOperator: 'LIKE',
+	id: 'mysql',
+	language: 'mysql',
+	quote: backtick,
+	qualify: ({ database, schema, name }) =>
+		`${database || schema ? `${backtick((database ?? schema)!)}.` : ''}${backtick(name)}`,
+	literal: (value) =>
+		commonLiteral(
+			value,
+			mysqlString,
+			(hex) => (hex ? `X'${hex}'` : "''"),
+			(v) => (v ? '1' : '0'),
+		),
+	typeCatalog: MYSQL_TYPES,
+	dataTypes: typeNames(MYSQL_TYPES),
+	// Integer display widths are deprecated but still read from servers, so a length is kept.
+	lengthTypes: lengthTypesOf(MYSQL_TYPES, ['tinyint', 'smallint', 'mediumint', 'int', 'bigint']),
+	autoIncrementClause: () => 'AUTO_INCREMENT',
+	limitOneOnWrite: true,
+	page: (limit, offset) => (offset > 0 ? `LIMIT ${limit} OFFSET ${offset}` : `LIMIT ${limit}`),
+	containsOperator: 'LIKE',
 };
 
 export const postgresDialect: SqlDialect = {
-    id: 'postgresql',
-    language: 'pgsql',
-    quote: doubleQuote,
-    qualify: ({ schema, name }) => `${schema ? `${doubleQuote(schema)}.` : ''}${doubleQuote(name)}`,
-    // Standard-conforming strings are on in every supported server, so a backslash is plain.
-    literal: (value) =>
-        commonLiteral(
-            value,
-            stringLiteral,
-            (hex) => `'\\x${hex}'::bytea`,
-            (v) => (v ? 'TRUE' : 'FALSE'),
-        ),
-    typeCatalog: POSTGRES_TYPES,
-    dataTypes: typeNames(POSTGRES_TYPES),
-    lengthTypes: lengthTypesOf(POSTGRES_TYPES),
-    autoIncrementClause: () => 'GENERATED BY DEFAULT AS IDENTITY',
-    limitOneOnWrite: false,
-    page: (limit, offset) => `LIMIT ${limit} OFFSET ${offset}`,
-    containsOperator: 'ILIKE',
+	id: 'postgresql',
+	language: 'pgsql',
+	quote: doubleQuote,
+	qualify: ({ schema, name }) => `${schema ? `${doubleQuote(schema)}.` : ''}${doubleQuote(name)}`,
+	// Standard-conforming strings are on in every supported server, so a backslash is plain.
+	literal: (value) =>
+		commonLiteral(
+			value,
+			stringLiteral,
+			(hex) => `'\\x${hex}'::bytea`,
+			(v) => (v ? 'TRUE' : 'FALSE'),
+		),
+	typeCatalog: POSTGRES_TYPES,
+	dataTypes: typeNames(POSTGRES_TYPES),
+	lengthTypes: lengthTypesOf(POSTGRES_TYPES),
+	autoIncrementClause: () => 'GENERATED BY DEFAULT AS IDENTITY',
+	limitOneOnWrite: false,
+	page: (limit, offset) => `LIMIT ${limit} OFFSET ${offset}`,
+	containsOperator: 'ILIKE',
 };
 
 export const dialectOf = (engine: string): SqlDialect => {
-    if (engine === 'mysql') return mysqlDialect;
-    if (engine === 'postgresql') return postgresDialect;
-    throw new Error(`There is no SQL dialect for ${engine}.`);
+	if (engine === 'mysql') return mysqlDialect;
+	if (engine === 'postgresql') return postgresDialect;
+	throw new Error(`There is no SQL dialect for ${engine}.`);
 };
 
 /**

@@ -4,10 +4,10 @@
  */
 
 import {
-    DEFAULT_CODEGEN_OPTIONS,
-    type CodegenOptions,
-    type CodegenResult,
-    type HttpRequest,
+	DEFAULT_CODEGEN_OPTIONS,
+	type CodegenOptions,
+	type CodegenResult,
+	type HttpRequest,
 } from '@httpreq/shared';
 import type { PipelineContext } from '@httpreq/api-client';
 import { buildCodegenRequest, codegenFailureReason } from './input';
@@ -25,10 +25,10 @@ export * from './registry';
 
 /** A registry holding every generator the app ships with (see `DEFAULT_GENERATORS`). */
 export const createDefaultCodegenRegistry = (): CodeGeneratorRegistry =>
-    DEFAULT_GENERATORS.reduce(
-        (registry, generator) => registry.register(generator),
-        new CodeGeneratorRegistry(),
-    );
+	DEFAULT_GENERATORS.reduce(
+		(registry, generator) => registry.register(generator),
+		new CodeGeneratorRegistry(),
+	);
 
 export const defaultCodegen = createDefaultCodegenRegistry();
 
@@ -38,19 +38,19 @@ export const defaultCodegen = createDefaultCodegenRegistry();
  * result with the reason, so the viewer has one failure path to render.
  */
 export const generateCodeForRequest = async (
-    request: HttpRequest,
-    context: PipelineContext,
-    generatorId: string,
-    options: Partial<CodegenOptions> = {},
-    registry: CodeGeneratorRegistry = defaultCodegen,
+	request: HttpRequest,
+	context: PipelineContext,
+	generatorId: string,
+	options: Partial<CodegenOptions> = {},
+	registry: CodeGeneratorRegistry = defaultCodegen,
 ): Promise<CodegenResult> => {
-    const merged = { ...DEFAULT_CODEGEN_OPTIONS, ...options };
-    try {
-        const input = await buildCodegenRequest(request, context, {
-            includeSecrets: merged.includeSecrets,
-        });
-        return registry.generate(input, generatorId, merged);
-    } catch (error) {
-        return { supported: false, reason: codegenFailureReason(error) };
-    }
+	const merged = { ...DEFAULT_CODEGEN_OPTIONS, ...options };
+	try {
+		const input = await buildCodegenRequest(request, context, {
+			includeSecrets: merged.includeSecrets,
+		});
+		return registry.generate(input, generatorId, merged);
+	} catch (error) {
+		return { supported: false, reason: codegenFailureReason(error) };
+	}
 };

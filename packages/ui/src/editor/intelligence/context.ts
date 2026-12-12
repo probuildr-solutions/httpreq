@@ -12,17 +12,17 @@ import type { ScriptStage } from '@httpreq/shared';
  * with its purpose and a provider answers only for the purposes it understands.
  */
 export type EditorPurpose =
-    /** A request or message body: text with `{{variables}}`. */
-    | { kind: 'body' }
-    /** A script that runs in the sandbox at a stage of the request. */
-    | { kind: 'script'; stage: ScriptStage }
-    /** Read-only output (generated code, a response): no assistance beyond highlighting. */
-    | { kind: 'output' };
+	/** A request or message body: text with `{{variables}}`. */
+	| { kind: 'body' }
+	/** A script that runs in the sandbox at a stage of the request. */
+	| { kind: 'script'; stage: ScriptStage }
+	/** Read-only output (generated code, a response): no assistance beyond highlighting. */
+	| { kind: 'output' };
 
 const purposes = new WeakMap<editor.ITextModel, EditorPurpose>();
 
 export const setPurpose = (model: editor.ITextModel, purpose: EditorPurpose): void => {
-    purposes.set(model, purpose);
+	purposes.set(model, purpose);
 };
 
 /**
@@ -30,4 +30,4 @@ export const setPurpose = (model: editor.ITextModel, purpose: EditorPurpose): vo
  * no editor is validated or decorated by accident.
  */
 export const purposeOf = (model: editor.ITextModel): EditorPurpose =>
-    purposes.get(model) ?? { kind: 'output' };
+	purposes.get(model) ?? { kind: 'output' };

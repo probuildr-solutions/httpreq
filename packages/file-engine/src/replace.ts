@@ -14,11 +14,11 @@ const LF = 10;
 const MAX_CARRY_BYTES = 4 * 1024 * 1024;
 
 export interface ReplaceOptions {
-    signal?: AbortSignal;
-    onProgress?: (bytesRead: number, replacements: number) => void;
-    chunkSize?: number;
-    /** Called before the new file replaces the target; see `WriteOptions.beforeReplace`. */
-    beforeReplace?: () => Promise<void>;
+	signal?: AbortSignal;
+	onProgress?: (bytesRead: number, replacements: number) => void;
+	chunkSize?: number;
+	/** Called before the new file replaces the target; see `WriteOptions.beforeReplace`. */
+	beforeReplace?: () => Promise<void>;
 }
 
 /**
@@ -35,83 +35,83 @@ export interface ReplaceOptions {
  * literal.
  */
 export const replaceInFile = async (
-    reader: ChunkReader,
-    query: SearchQuery,
-    replacement: string,
-    target: string,
-    options: ReplaceOptions = {},
+	reader: ChunkReader,
+	query: SearchQuery,
+	replacement: string,
+	target: string,
+	options: ReplaceOptions = {},
 ): Promise<{ replacements: number }> => {
-    const pattern = compileSearch(query);
-    const literal = query.regex ? replacement : replacement.replace(/\$/g, '$$$$');
-    const temporary = `${target}.${randomBytes(4).toString('hex')}.hrsave`;
-    let handle: FileHandle | undefined;
-    let replacements = 0;
-    try {
-        handle = await open(temporary, 'wx');
-        const output = handle;
-        const write = async (bytes: Uint8Array) => {
-            let at = 0;
-            while (at < bytes.length) {
-                const { bytesWritten } = await output.write(bytes, at, bytes.length - at);
-                at += bytesWritten;
-            }
-        };
+	const pattern = compileSearch(query);
+	const literal = query.regex ? replacement : replacement.replace(/\$/g, '$$$$');
+	const temporary = `${target}.${randomBytes(4).toString('hex')}.hrsave`;
+	let handle: FileHandle | undefined;
+	let replacements = 0;
+	try {
+		handle = await open(temporary, 'wx');
+		const output = handle;
+		const write = async (bytes: Uint8Array) => {
+			let at = 0;
+			while (at < bytes.length) {
+				const { bytesWritten } = await output.write(bytes, at, bytes.length - at);
+				at += bytesWritten;
+			}
+		};
 
-        const rewrite = async (block: Buffer) => {
-            const text = block.toString('utf8');
-            pattern.lastIndex = 0;
-            if (!pattern.test(text)) return write(block);
-            pattern.lastIndex = 0;
-            const count = [...text.matchAll(pattern)].length;
-            const replaced = text.replace(pattern, literal);
-            if (!Buffer.from(text, 'utf8').equals(block)) {
-                throw new DbError(
-                    'UNSUPPORTED',
-                    'The file contains bytes that are not valid UTF-8, so replacing in it could corrupt it.',
-                );
-            }
-            replacements += count;
-            await write(Buffer.from(replaced, 'utf8'));
-        };
+		const rewrite = async (block: Buffer) => {
+			const text = block.toString('utf8');
+			pattern.lastIndex = 0;
+			if (!pattern.test(text)) return write(block);
+			pattern.lastIndex = 0;
+			const count = [...text.matchAll(pattern)].length;
+			const replaced = text.replace(pattern, literal);
+			if (!Buffer.from(text, 'utf8').equals(block)) {
+				throw new DbError(
+					'UNSUPPORTED',
+					'The file contains bytes that are not valid UTF-8, so replacing in it could corrupt it.',
+				);
+			}
+			replacements += count;
+			await write(Buffer.from(replaced, 'utf8'));
+		};
 
-        let carry: Buffer = Buffer.alloc(0);
-        for await (const chunk of reader.chunks({
-            signal: options.signal,
-            chunkSize: options.chunkSize,
-        })) {
-            const incoming = Buffer.from(
-                chunk.data.buffer,
-                chunk.data.byteOffset,
-                chunk.data.length,
-            );
-            const joined =
-                carry.length > 0 ? Buffer.concat([carry, incoming]) : Buffer.from(incoming);
-            const cut = joined.lastIndexOf(LF);
-            const upTo =
-                cut === -1 ? (joined.length > MAX_CARRY_BYTES ? joined.length : 0) : cut + 1;
-            if (upTo > 0) await rewrite(joined.subarray(0, upTo));
-            carry = Buffer.from(joined.subarray(upTo));
-            options.onProgress?.(chunk.offset + chunk.data.length, replacements);
-            throwIfAborted(options.signal);
-        }
-        if (carry.length > 0) await rewrite(carry);
+		let carry: Buffer = Buffer.alloc(0);
+		for await (const chunk of reader.chunks({
+			signal: options.signal,
+			chunkSize: options.chunkSize,
+		})) {
+			const incoming = Buffer.from(
+				chunk.data.buffer,
+				chunk.data.byteOffset,
+				chunk.data.length,
+			);
+			const joined =
+				carry.length > 0 ? Buffer.concat([carry, incoming]) : Buffer.from(incoming);
+			const cut = joined.lastIndexOf(LF);
+			const upTo =
+				cut === -1 ? (joined.length > MAX_CARRY_BYTES ? joined.length : 0) : cut + 1;
+			if (upTo > 0) await rewrite(joined.subarray(0, upTo));
+			carry = Buffer.from(joined.subarray(upTo));
+			options.onProgress?.(chunk.offset + chunk.data.length, replacements);
+			throwIfAborted(options.signal);
+		}
+		if (carry.length > 0) await rewrite(carry);
 
-        await output.sync();
-        await output.close();
-        handle = undefined;
-        if (replacements === 0) {
-            await rm(temporary, { force: true });
-            return { replacements: 0 };
-        }
-        await stat(target)
-            .then((info) => chmod(temporary, info.mode & 0o7777))
-            .catch(() => undefined);
-        await options.beforeReplace?.();
-        await rename(temporary, target);
-        return { replacements };
-    } catch (error) {
-        await handle?.close().catch(() => undefined);
-        await rm(temporary, { force: true }).catch(() => undefined);
-        throw toDbError(error);
-    }
+		await output.sync();
+		await output.close();
+		handle = undefined;
+		if (replacements === 0) {
+			await rm(temporary, { force: true });
+			return { replacements: 0 };
+		}
+		await stat(target)
+			.then((info) => chmod(temporary, info.mode & 0o7777))
+			.catch(() => undefined);
+		await options.beforeReplace?.();
+		await rename(temporary, target);
+		return { replacements };
+	} catch (error) {
+		await handle?.close().catch(() => undefined);
+		await rm(temporary, { force: true }).catch(() => undefined);
+		throw toDbError(error);
+	}
 };

@@ -4,24 +4,24 @@
  */
 
 import {
-    IconBox,
-    IconDots,
-    IconFileImport,
-    IconFold,
-    IconPlus,
-    IconSearch,
-    IconTerminal2,
-} from '@tabler/icons-react';
+	IconBox,
+	IconDots,
+	IconFileImport,
+	IconFold,
+	IconPlus,
+	IconSearch,
+	IconTerminal2,
+} from '../icons';
 import { flushSync } from 'react-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import {
-    collectSubtree,
-    findNode,
-    getAncestors,
-    isLeafNode,
-    resolveDrop,
-    type DropPosition,
+	collectSubtree,
+	findNode,
+	getAncestors,
+	isLeafNode,
+	resolveDrop,
+	type DropPosition,
 } from '@httpreq/workspace';
 import { confirmAction } from '../confirm';
 import { openExportDialog } from '../export/exportDialogStore';
@@ -32,11 +32,11 @@ import { useWorkbenchStore } from '../store';
 import { buildRows, type TreeRow } from './rows';
 import { openSaveAsDialog } from './saveAsDialogStore';
 import {
-    draggedTreeNode,
-    endTreeDrag,
-    startTreeDrag,
-    TREE_DRAG_TYPE,
-    useTreeDrag,
+	draggedTreeNode,
+	endTreeDrag,
+	startTreeDrag,
+	TREE_DRAG_TYPE,
+	useTreeDrag,
 } from './treeDrag';
 import { PanelHeader } from './PanelHeader';
 import { BulkDeleteButton, SelectionBar, SelectModeButton } from './Selection';
@@ -49,27 +49,27 @@ import { EXPLORER, SECTION_HEADING, TREE } from './styles';
 const EXPAND_DELAY = 600;
 
 interface Props {
-    onOpenSettings: (id: string) => void;
-    /** Called after a request is opened (e.g. to close the mobile drawer). */
-    onOpened?: () => void;
+	onOpenSettings: (id: string) => void;
+	/** Called after a request is opened (e.g. to close the mobile drawer). */
+	onOpened?: () => void;
 }
 
 /** Rows are a fixed height (see `ROW` below), which is what makes windowing cheap. */
-const ROW_HEIGHT = 26;
+const ROW_HEIGHT = 22;
 /** Trees up to this size render every row; larger ones render only what is on screen. */
 const VIRTUALIZE_AFTER = 150;
 const OVERSCAN = 12;
 
 const ROW_FIELDS: readonly (keyof TreeRow)[] = [
-    'id',
-    'kind',
-    'name',
-    'depth',
-    'parentId',
-    'method',
-    'url',
-    'hasChildren',
-    'expanded',
+	'id',
+	'kind',
+	'name',
+	'depth',
+	'parentId',
+	'method',
+	'url',
+	'hasChildren',
+	'expanded',
 ];
 const sameRow = (a: TreeRow, b: TreeRow) => ROW_FIELDS.every((field) => a[field] === b[field]);
 
@@ -77,13 +77,13 @@ const sameRow = (a: TreeRow, b: TreeRow) => ROW_FIELDS.every((field) => a[field]
 type DropTarget = TreeRow | 'drafts';
 
 interface DropState {
-    /** Row id, or `drafts`. */
-    key: string;
-    position: DropPosition;
-    /** The container the node would land in, which is highlighted too. */
-    parentId: string | null;
-    /** The node would become a draft (in no collection). */
-    toDrafts: boolean;
+	/** Row id, or `drafts`. */
+	key: string;
+	position: DropPosition;
+	/** The container the node would land in, which is highlighted too. */
+	parentId: string | null;
+	/** The node would become a draft (in no collection). */
+	toDrafts: boolean;
 }
 
 /**
@@ -92,649 +92,649 @@ interface DropState {
  * drops into it; below an open folder is its first child, so there the bottom drops into it too.
  */
 const dropPosition = (
-    target: DropTarget,
-    sourceKind: TreeRow['kind'],
-    event: DragEvent,
+	target: DropTarget,
+	sourceKind: TreeRow['kind'],
+	event: DragEvent,
 ): DropPosition => {
-    if (target === 'drafts') return 'inside';
-    const rect = event.currentTarget.getBoundingClientRect();
-    const y = rect.height ? (event.clientY - rect.top) / rect.height : 0.5;
-    if (sourceKind === 'collection') return y < 0.5 ? 'before' : 'after';
-    if (target.kind === 'collection') return 'inside';
-    if (isLeafRow(target.kind)) return y < 0.5 ? 'before' : 'after';
-    if (y < 0.25) return 'before';
-    if (y > 0.75 && !(target.expanded && target.hasChildren)) return 'after';
-    return 'inside';
+	if (target === 'drafts') return 'inside';
+	const rect = event.currentTarget.getBoundingClientRect();
+	const y = rect.height ? (event.clientY - rect.top) / rect.height : 0.5;
+	if (sourceKind === 'collection') return y < 0.5 ? 'before' : 'after';
+	if (target.kind === 'collection') return 'inside';
+	if (isLeafRow(target.kind)) return y < 0.5 ? 'before' : 'after';
+	if (y < 0.25) return 'before';
+	if (y > 0.75 && !(target.expanded && target.hasChildren)) return 'after';
+	return 'inside';
 };
 
 export function CollectionsExplorer({ onOpenSettings, onOpened }: Props) {
-    const workspace = useWorkbenchStore((state) => state.workspace);
-    // Only which requests have drafts matters here, not what is in them: typing must not re-render
-    // the tree.
-    const unsavedIds = useWorkbenchStore(useShallow((state) => Object.keys(state.drafts)));
-    const expandedIds = useWorkbenchStore((state) => state.expandedIds);
-    const selectedId = useWorkbenchStore((state) => state.selectedNodeId);
-    const activeId = useWorkbenchStore((state) => state.activeRequestId);
-    const renamingId = useWorkbenchStore((state) => state.renamingId);
-    const revealNonce = useWorkbenchStore((state) => state.revealNonce);
-    const actions = useWorkbenchStore.getState;
+	const workspace = useWorkbenchStore((state) => state.workspace);
+	// Only which requests have drafts matters here, not what is in them: typing must not re-render
+	// the tree.
+	const unsavedIds = useWorkbenchStore(useShallow((state) => Object.keys(state.drafts)));
+	const expandedIds = useWorkbenchStore((state) => state.expandedIds);
+	const selectedId = useWorkbenchStore((state) => state.selectedNodeId);
+	const activeId = useWorkbenchStore((state) => state.activeRequestId);
+	const renamingId = useWorkbenchStore((state) => state.renamingId);
+	const revealNonce = useWorkbenchStore((state) => state.revealNonce);
+	const actions = useWorkbenchStore.getState;
 
-    const [filter, setFilter] = useState('');
-    const [focusedId, setFocusedId] = useState<string | null>(null);
-    const [drop, setDrop] = useState<DropState | null>(null);
-    const [menuFor, setMenuFor] = useState<string | null>(null);
-    const draggingId = useTreeDrag((state) => state.id);
-    const expandTimer = useRef<{ id: string; timer: ReturnType<typeof setTimeout> } | null>(null);
-    const treeRef = useRef<HTMLDivElement>(null);
-    const [viewport, setViewport] = useState({ top: 0, height: 800 });
+	const [filter, setFilter] = useState('');
+	const [focusedId, setFocusedId] = useState<string | null>(null);
+	const [drop, setDrop] = useState<DropState | null>(null);
+	const [menuFor, setMenuFor] = useState<string | null>(null);
+	const draggingId = useTreeDrag((state) => state.id);
+	const expandTimer = useRef<{ id: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+	const treeRef = useRef<HTMLDivElement>(null);
+	const [viewport, setViewport] = useState({ top: 0, height: 800 });
 
-    const unsaved = useMemo(() => new Set(unsavedIds), [unsavedIds]);
+	const unsaved = useMemo(() => new Set(unsavedIds), [unsavedIds]);
 
-    // Rows that did not change keep their identity, so a rename or a move re-renders one row, not
-    // the whole tree.
-    const rowCache = useRef(new Map<string, TreeRow>());
-    const { collections, drafts: draftRows } = useMemo(() => {
-        const built = buildRows(workspace, expandedIds, filter);
-        const previous = rowCache.current;
-        const next = new Map<string, TreeRow>();
-        const keep = (row: TreeRow) => {
-            const old = previous.get(row.id);
-            const kept = old && sameRow(old, row) ? old : row;
-            next.set(row.id, kept);
-            return kept;
-        };
-        const result = { collections: built.collections.map(keep), drafts: built.drafts.map(keep) };
-        rowCache.current = next;
-        return result;
-    }, [workspace, expandedIds, filter]);
-    const rows = useMemo(() => [...collections, ...draftRows], [collections, draftRows]);
-    // Select all takes the rows that are listed: a filter narrows it, collapsed children are
-    // covered by their collection or folder.
-    const selection = useSelection(
-        useMemo(() => rows.map((row) => row.id), [rows]),
-        {
-            // Checking a collection or folder checks everything in it, collapsed or not.
-            descendants: (id) => {
-                const { workspace: current } = useWorkbenchStore.getState();
-                const node = findNode(current, id);
-                if (!node || isLeafNode(node)) return [];
-                const { containers, requests, websockets } = collectSubtree(current, id);
-                return [...containers, ...requests, ...websockets].filter((item) => item !== id);
-            },
-            ancestors: (id) =>
-                getAncestors(useWorkbenchStore.getState().workspace, id).map(
-                    (ancestor) => ancestor.node.id,
-                ),
-        },
-    );
-    const rovingId = rows.some((row) => row.id === focusedId)
-        ? focusedId
-        : rows.some((row) => row.id === selectedId)
-          ? selectedId
-          : (rows[0]?.id ?? null);
+	// Rows that did not change keep their identity, so a rename or a move re-renders one row, not
+	// the whole tree.
+	const rowCache = useRef(new Map<string, TreeRow>());
+	const { collections, drafts: draftRows } = useMemo(() => {
+		const built = buildRows(workspace, expandedIds, filter);
+		const previous = rowCache.current;
+		const next = new Map<string, TreeRow>();
+		const keep = (row: TreeRow) => {
+			const old = previous.get(row.id);
+			const kept = old && sameRow(old, row) ? old : row;
+			next.set(row.id, kept);
+			return kept;
+		};
+		const result = { collections: built.collections.map(keep), drafts: built.drafts.map(keep) };
+		rowCache.current = next;
+		return result;
+	}, [workspace, expandedIds, filter]);
+	const rows = useMemo(() => [...collections, ...draftRows], [collections, draftRows]);
+	// Select all takes the rows that are listed: a filter narrows it, collapsed children are
+	// covered by their collection or folder.
+	const selection = useSelection(
+		useMemo(() => rows.map((row) => row.id), [rows]),
+		{
+			// Checking a collection or folder checks everything in it, collapsed or not.
+			descendants: (id) => {
+				const { workspace: current } = useWorkbenchStore.getState();
+				const node = findNode(current, id);
+				if (!node || isLeafNode(node)) return [];
+				const { containers, requests, websockets } = collectSubtree(current, id);
+				return [...containers, ...requests, ...websockets].filter((item) => item !== id);
+			},
+			ancestors: (id) =>
+				getAncestors(useWorkbenchStore.getState().workspace, id).map(
+					(ancestor) => ancestor.node.id,
+				),
+		},
+	);
+	const rovingId = rows.some((row) => row.id === focusedId)
+		? focusedId
+		: rows.some((row) => row.id === selectedId)
+			? selectedId
+			: (rows[0]?.id ?? null);
 
-    /* ---------- Windowing ---------- */
+	/* ---------- Windowing ---------- */
 
-    const virtual = collections.length > VIRTUALIZE_AFTER;
-    useEffect(() => {
-        const element = treeRef.current;
-        if (!virtual || !element) return;
-        const measure = () => setViewport({ top: element.scrollTop, height: element.clientHeight });
-        measure();
-        const observer = new ResizeObserver(measure);
-        observer.observe(element);
-        return () => observer.disconnect();
-    }, [virtual]);
-    const scrollFrame = useRef(0);
-    const onScroll = () => {
-        const element = treeRef.current;
-        if (!element || scrollFrame.current) return;
-        scrollFrame.current = requestAnimationFrame(() => {
-            scrollFrame.current = 0;
-            setViewport({ top: element.scrollTop, height: element.clientHeight });
-        });
-    };
-    useEffect(() => () => cancelAnimationFrame(scrollFrame.current), []);
-    const windowStart = virtual ? Math.max(0, Math.floor(viewport.top / ROW_HEIGHT) - OVERSCAN) : 0;
-    const windowEnd = virtual
-        ? Math.min(
-              collections.length,
-              Math.ceil((viewport.top + viewport.height) / ROW_HEIGHT) + OVERSCAN,
-          )
-        : collections.length;
+	const virtual = collections.length > VIRTUALIZE_AFTER;
+	useEffect(() => {
+		const element = treeRef.current;
+		if (!virtual || !element) return;
+		const measure = () => setViewport({ top: element.scrollTop, height: element.clientHeight });
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [virtual]);
+	const scrollFrame = useRef(0);
+	const onScroll = () => {
+		const element = treeRef.current;
+		if (!element || scrollFrame.current) return;
+		scrollFrame.current = requestAnimationFrame(() => {
+			scrollFrame.current = 0;
+			setViewport({ top: element.scrollTop, height: element.clientHeight });
+		});
+	};
+	useEffect(() => () => cancelAnimationFrame(scrollFrame.current), []);
+	const windowStart = virtual ? Math.max(0, Math.floor(viewport.top / ROW_HEIGHT) - OVERSCAN) : 0;
+	const windowEnd = virtual
+		? Math.min(
+				collections.length,
+				Math.ceil((viewport.top + viewport.height) / ROW_HEIGHT) + OVERSCAN,
+			)
+		: collections.length;
 
-    /** Scrolls a windowed row into the rendered range, so it is in the DOM to be focused. */
-    const bringIntoWindow = (id: string) => {
-        const element = treeRef.current;
-        const index = collections.findIndex((row) => row.id === id);
-        if (!virtual || !element || index < 0) return;
-        const top = index * ROW_HEIGHT;
-        let scrollTop = element.scrollTop;
-        if (top < scrollTop) scrollTop = top;
-        else if (top + ROW_HEIGHT > scrollTop + element.clientHeight) {
-            scrollTop = top + ROW_HEIGHT - element.clientHeight;
-        }
-        if (scrollTop === element.scrollTop && index >= windowStart && index < windowEnd) return;
-        element.scrollTop = scrollTop;
-        flushSync(() => setViewport({ top: scrollTop, height: element.clientHeight }));
-    };
+	/** Scrolls a windowed row into the rendered range, so it is in the DOM to be focused. */
+	const bringIntoWindow = (id: string) => {
+		const element = treeRef.current;
+		const index = collections.findIndex((row) => row.id === id);
+		if (!virtual || !element || index < 0) return;
+		const top = index * ROW_HEIGHT;
+		let scrollTop = element.scrollTop;
+		if (top < scrollTop) scrollTop = top;
+		else if (top + ROW_HEIGHT > scrollTop + element.clientHeight) {
+			scrollTop = top + ROW_HEIGHT - element.clientHeight;
+		}
+		if (scrollTop === element.scrollTop && index >= windowStart && index < windowEnd) return;
+		element.scrollTop = scrollTop;
+		flushSync(() => setViewport({ top: scrollTop, height: element.clientHeight }));
+	};
 
-    const focusRow = (id: string) => {
-        bringIntoWindow(id);
-        setFocusedId(id);
-        document.getElementById(treeItemId(id))?.focus();
-    };
+	const focusRow = (id: string) => {
+		bringIntoWindow(id);
+		setFocusedId(id);
+		document.getElementById(treeItemId(id))?.focus();
+	};
 
-    // Breadcrumb navigation asks the explorer to reveal and focus a node.
-    const reveal = useRef(bringIntoWindow);
-    reveal.current = bringIntoWindow;
-    useEffect(() => {
-        if (!revealNonce || !selectedId) return;
-        const frame = requestAnimationFrame(() => {
-            reveal.current(selectedId);
-            const element = document.getElementById(treeItemId(selectedId));
-            element?.scrollIntoView({ block: 'nearest' });
-            element?.focus({ preventScroll: true });
-            setFocusedId(selectedId);
-        });
-        return () => cancelAnimationFrame(frame);
-    }, [revealNonce, selectedId]);
+	// Breadcrumb navigation asks the explorer to reveal and focus a node.
+	const reveal = useRef(bringIntoWindow);
+	reveal.current = bringIntoWindow;
+	useEffect(() => {
+		if (!revealNonce || !selectedId) return;
+		const frame = requestAnimationFrame(() => {
+			reveal.current(selectedId);
+			const element = document.getElementById(treeItemId(selectedId));
+			element?.scrollIntoView({ block: 'nearest' });
+			element?.focus({ preventScroll: true });
+			setFocusedId(selectedId);
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [revealNonce, selectedId]);
 
-    const open = (row: TreeRow) => {
-        if (isLeafRow(row.kind)) {
-            actions().openRequest(row.id);
-            onOpened?.();
-        } else {
-            actions().selectNode(row.id);
-            actions().toggleExpanded(row.id);
-        }
-    };
+	const open = (row: TreeRow) => {
+		if (isLeafRow(row.kind)) {
+			actions().openRequest(row.id);
+			onOpened?.();
+		} else {
+			actions().selectNode(row.id);
+			actions().toggleExpanded(row.id);
+		}
+	};
 
-    const remove = async (id: string) => {
-        const { workspace: current, drafts } = actions();
-        const node = findNode(current, id);
-        if (!node) return;
-        const subtree = collectSubtree(current, id);
-        const requests = new Set([...subtree.requests, ...subtree.websockets]);
-        const count = isLeafNode(node) ? 0 : requests.size;
-        const unsavedCount = [...requests].filter((requestId) => drafts[requestId]).length;
-        const result = await confirmAction({
-            title: `Delete ${node.kind === 'websocket' ? 'WebSocket request' : node.kind}`,
-            message:
-                `Delete “${node.node.name}”` +
-                (count ? ` and the ${count} request${count === 1 ? '' : 's'} inside it` : '') +
-                '? This cannot be undone.' +
-                (unsavedCount
-                    ? ` ${unsavedCount} open request${unsavedCount === 1 ? ' has' : 's have'} unsaved changes.`
-                    : ''),
-            confirmLabel: 'Delete',
-            danger: true,
-        });
-        if (result === 'confirm') actions().deleteNode(id);
-    };
+	const remove = async (id: string) => {
+		const { workspace: current, drafts } = actions();
+		const node = findNode(current, id);
+		if (!node) return;
+		const subtree = collectSubtree(current, id);
+		const requests = new Set([...subtree.requests, ...subtree.websockets]);
+		const count = isLeafNode(node) ? 0 : requests.size;
+		const unsavedCount = [...requests].filter((requestId) => drafts[requestId]).length;
+		const result = await confirmAction({
+			title: `Delete ${node.kind === 'websocket' ? 'WebSocket request' : node.kind}`,
+			message:
+				`Delete “${node.node.name}”` +
+				(count ? ` and the ${count} request${count === 1 ? '' : 's'} inside it` : '') +
+				'? This cannot be undone.' +
+				(unsavedCount
+					? ` ${unsavedCount} open request${unsavedCount === 1 ? ' has' : 's have'} unsaved changes.`
+					: ''),
+			confirmLabel: 'Delete',
+			danger: true,
+		});
+		if (result === 'confirm') actions().deleteNode(id);
+	};
 
-    /**
-     * Deletes the checked items. A checked item inside a checked collection or folder goes with its
-     * container, so it is neither deleted twice nor counted twice.
-     */
-    const removeSelected = async () => {
-        const { workspace: current, drafts } = actions();
-        const checked = new Set(selection.ids);
-        const roots = selection.ids.filter(
-            (id) => !getAncestors(current, id).some((ancestor) => checked.has(ancestor.node.id)),
-        );
-        if (roots.length === 0) return;
-        const requests = new Set<string>();
-        for (const id of roots) {
-            const node = findNode(current, id);
-            if (!node) continue;
-            if (isLeafNode(node)) requests.add(id);
-            else {
-                const subtree = collectSubtree(current, id);
-                for (const requestId of [...subtree.requests, ...subtree.websockets])
-                    requests.add(requestId);
-            }
-        }
-        const unsavedCount = [...requests].filter((requestId) => drafts[requestId]).length;
-        const containers = roots.length - roots.filter((id) => requests.has(id)).length;
-        const parts = [
-            containers &&
-                `${containers} collection${containers === 1 ? '' : 's'} or folder${containers === 1 ? '' : 's'}`,
-            requests.size && `${requests.size} request${requests.size === 1 ? '' : 's'}`,
-        ].filter(Boolean);
-        const result = await confirmAction({
-            title: `Delete ${roots.length} item${roots.length === 1 ? '' : 's'}`,
-            message:
-                `Delete ${parts.join(' and ')}? This cannot be undone.` +
-                (unsavedCount
-                    ? ` ${unsavedCount} open request${unsavedCount === 1 ? ' has' : 's have'} unsaved changes.`
-                    : ''),
-            confirmLabel: 'Delete',
-            danger: true,
-        });
-        if (result !== 'confirm') return;
-        for (const id of roots) actions().deleteNode(id);
-        selection.stop();
-    };
+	/**
+	 * Deletes the checked items. A checked item inside a checked collection or folder goes with its
+	 * container, so it is neither deleted twice nor counted twice.
+	 */
+	const removeSelected = async () => {
+		const { workspace: current, drafts } = actions();
+		const checked = new Set(selection.ids);
+		const roots = selection.ids.filter(
+			(id) => !getAncestors(current, id).some((ancestor) => checked.has(ancestor.node.id)),
+		);
+		if (roots.length === 0) return;
+		const requests = new Set<string>();
+		for (const id of roots) {
+			const node = findNode(current, id);
+			if (!node) continue;
+			if (isLeafNode(node)) requests.add(id);
+			else {
+				const subtree = collectSubtree(current, id);
+				for (const requestId of [...subtree.requests, ...subtree.websockets])
+					requests.add(requestId);
+			}
+		}
+		const unsavedCount = [...requests].filter((requestId) => drafts[requestId]).length;
+		const containers = roots.length - roots.filter((id) => requests.has(id)).length;
+		const parts = [
+			containers &&
+				`${containers} collection${containers === 1 ? '' : 's'} or folder${containers === 1 ? '' : 's'}`,
+			requests.size && `${requests.size} request${requests.size === 1 ? '' : 's'}`,
+		].filter(Boolean);
+		const result = await confirmAction({
+			title: `Delete ${roots.length} item${roots.length === 1 ? '' : 's'}`,
+			message:
+				`Delete ${parts.join(' and ')}? This cannot be undone.` +
+				(unsavedCount
+					? ` ${unsavedCount} open request${unsavedCount === 1 ? ' has' : 's have'} unsaved changes.`
+					: ''),
+			confirmLabel: 'Delete',
+			danger: true,
+		});
+		if (result !== 'confirm') return;
+		for (const id of roots) actions().deleteNode(id);
+		selection.stop();
+	};
 
-    const exportNode = (id: string) => openExportDialog({ kind: 'collection', id });
+	const exportNode = (id: string) => openExportDialog({ kind: 'collection', id });
 
-    const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-        if ((event.target as HTMLElement).tagName === 'INPUT') return;
-        const index = rows.findIndex((row) => row.id === rovingId);
-        const row = rows[index];
-        if (!row) return;
-        const handled = () => {
-            event.preventDefault();
-            event.stopPropagation();
-        };
-        switch (event.key) {
-            case 'ArrowDown':
-                handled();
-                if (rows[index + 1]) focusRow(rows[index + 1]!.id);
-                break;
-            case 'ArrowUp':
-                handled();
-                if (rows[index - 1]) focusRow(rows[index - 1]!.id);
-                break;
-            case 'Home':
-                handled();
-                focusRow(rows[0]!.id);
-                break;
-            case 'End':
-                handled();
-                focusRow(rows[rows.length - 1]!.id);
-                break;
-            case 'ArrowRight':
-                handled();
-                if (!isLeafRow(row.kind) && !row.expanded && row.hasChildren)
-                    actions().toggleExpanded(row.id, true);
-                else if (row.expanded && rows[index + 1]) focusRow(rows[index + 1]!.id);
-                break;
-            case 'ArrowLeft':
-                handled();
-                if (!isLeafRow(row.kind) && row.expanded && !filter)
-                    actions().toggleExpanded(row.id, false);
-                else if (row.parentId && rows.some((item) => item.id === row.parentId))
-                    focusRow(row.parentId);
-                break;
-            case 'Enter':
-            case ' ':
-                handled();
-                if (selection.selecting) selection.toggle(row.id);
-                else open(row);
-                break;
-            case 'F2':
-                handled();
-                if (!selection.selecting) actions().setRenaming(row.id);
-                break;
-            case 'Delete':
-                handled();
-                if (selection.selecting) void removeSelected();
-                else void remove(row.id);
-                break;
-        }
-    };
+	const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+		if ((event.target as HTMLElement).tagName === 'INPUT') return;
+		const index = rows.findIndex((row) => row.id === rovingId);
+		const row = rows[index];
+		if (!row) return;
+		const handled = () => {
+			event.preventDefault();
+			event.stopPropagation();
+		};
+		switch (event.key) {
+			case 'ArrowDown':
+				handled();
+				if (rows[index + 1]) focusRow(rows[index + 1]!.id);
+				break;
+			case 'ArrowUp':
+				handled();
+				if (rows[index - 1]) focusRow(rows[index - 1]!.id);
+				break;
+			case 'Home':
+				handled();
+				focusRow(rows[0]!.id);
+				break;
+			case 'End':
+				handled();
+				focusRow(rows[rows.length - 1]!.id);
+				break;
+			case 'ArrowRight':
+				handled();
+				if (!isLeafRow(row.kind) && !row.expanded && row.hasChildren)
+					actions().toggleExpanded(row.id, true);
+				else if (row.expanded && rows[index + 1]) focusRow(rows[index + 1]!.id);
+				break;
+			case 'ArrowLeft':
+				handled();
+				if (!isLeafRow(row.kind) && row.expanded && !filter)
+					actions().toggleExpanded(row.id, false);
+				else if (row.parentId && rows.some((item) => item.id === row.parentId))
+					focusRow(row.parentId);
+				break;
+			case 'Enter':
+			case ' ':
+				handled();
+				if (selection.selecting) selection.toggle(row.id);
+				else open(row);
+				break;
+			case 'F2':
+				handled();
+				if (!selection.selecting) actions().setRenaming(row.id);
+				break;
+			case 'Delete':
+				handled();
+				if (selection.selecting) void removeSelected();
+				else void remove(row.id);
+				break;
+		}
+	};
 
-    /* ---------- Drag and drop ---------- */
+	/* ---------- Drag and drop ---------- */
 
-    /** Opens a collapsed container that is hovered long enough during a drag; `null` disarms. */
-    const armExpand = (id: string | null) => {
-        if ((expandTimer.current?.id ?? null) === id) return;
-        if (expandTimer.current) clearTimeout(expandTimer.current.timer);
-        expandTimer.current = id
-            ? {
-                  id,
-                  timer: setTimeout(() => {
-                      expandTimer.current = null;
-                      actions().toggleExpanded(id, true);
-                  }, EXPAND_DELAY),
-              }
-            : null;
-    };
+	/** Opens a collapsed container that is hovered long enough during a drag; `null` disarms. */
+	const armExpand = (id: string | null) => {
+		if ((expandTimer.current?.id ?? null) === id) return;
+		if (expandTimer.current) clearTimeout(expandTimer.current.timer);
+		expandTimer.current = id
+			? {
+					id,
+					timer: setTimeout(() => {
+						expandTimer.current = null;
+						actions().toggleExpanded(id, true);
+					}, EXPAND_DELAY),
+				}
+			: null;
+	};
 
-    /** Where the dragged node would go if dropped on `target` now, or null if it cannot. */
-    const resolveTarget = (target: DropTarget, event: DragEvent) => {
-        const source = draggedTreeNode();
-        if (!source) return null;
-        const current = actions().workspace;
-        const node = findNode(current, source);
-        if (!node) return null;
-        const position = dropPosition(target, node.kind, event);
-        const resolved = resolveDrop(
-            current,
-            source,
-            target === 'drafts' ? null : target.id,
-            position,
-        );
-        return resolved && { source, position, kind: node.kind, ...resolved };
-    };
+	/** Where the dragged node would go if dropped on `target` now, or null if it cannot. */
+	const resolveTarget = (target: DropTarget, event: DragEvent) => {
+		const source = draggedTreeNode();
+		if (!source) return null;
+		const current = actions().workspace;
+		const node = findNode(current, source);
+		if (!node) return null;
+		const position = dropPosition(target, node.kind, event);
+		const resolved = resolveDrop(
+			current,
+			source,
+			target === 'drafts' ? null : target.id,
+			position,
+		);
+		return resolved && { source, position, kind: node.kind, ...resolved };
+	};
 
-    const onDragOver = (target: DropTarget, key: string, event: DragEvent) => {
-        // Only tree nodes are dropped here; files and text dragged in from elsewhere are ignored.
-        if (!draggedTreeNode()) return;
-        const resolved = resolveTarget(target, event);
-        if (!resolved) {
-            // Not calling preventDefault() is what shows the "no drop" cursor.
-            event.dataTransfer.dropEffect = 'none';
-            armExpand(null);
-            setDrop((current) => (current?.key === key ? null : current));
-            return;
-        }
-        event.preventDefault();
-        event.dataTransfer.dropEffect = 'move';
-        const { position, parentId } = resolved;
-        const toDrafts = resolved.kind !== 'collection' && parentId === null;
-        armExpand(
-            target !== 'drafts' && position === 'inside' && !target.expanded && target.hasChildren
-                ? target.id
-                : null,
-        );
-        setDrop((current) =>
-            current?.key === key && current.position === position && current.parentId === parentId
-                ? current
-                : { key, position, parentId, toDrafts },
-        );
-    };
+	const onDragOver = (target: DropTarget, key: string, event: DragEvent) => {
+		// Only tree nodes are dropped here; files and text dragged in from elsewhere are ignored.
+		if (!draggedTreeNode()) return;
+		const resolved = resolveTarget(target, event);
+		if (!resolved) {
+			// Not calling preventDefault() is what shows the "no drop" cursor.
+			event.dataTransfer.dropEffect = 'none';
+			armExpand(null);
+			setDrop((current) => (current?.key === key ? null : current));
+			return;
+		}
+		event.preventDefault();
+		event.dataTransfer.dropEffect = 'move';
+		const { position, parentId } = resolved;
+		const toDrafts = resolved.kind !== 'collection' && parentId === null;
+		armExpand(
+			target !== 'drafts' && position === 'inside' && !target.expanded && target.hasChildren
+				? target.id
+				: null,
+		);
+		setDrop((current) =>
+			current?.key === key && current.position === position && current.parentId === parentId
+				? current
+				: { key, position, parentId, toDrafts },
+		);
+	};
 
-    const endDrag = () => {
-        armExpand(null);
-        setDrop(null);
-        endTreeDrag();
-    };
+	const endDrag = () => {
+		armExpand(null);
+		setDrop(null);
+		endTreeDrag();
+	};
 
-    const onDrop = (target: DropTarget, event: DragEvent) => {
-        const resolved = resolveTarget(target, event);
-        endDrag();
-        if (resolved) actions().moveNode(resolved.source, resolved.parentId, resolved.beforeId);
-    };
+	const onDrop = (target: DropTarget, event: DragEvent) => {
+		const resolved = resolveTarget(target, event);
+		endDrag();
+		if (resolved) actions().moveNode(resolved.source, resolved.parentId, resolved.beforeId);
+	};
 
-    // A drag that ends anywhere else (on the tab strip, or cancelled) clears the indicators too.
-    useEffect(() => {
-        if (draggingId) return;
-        setDrop(null);
-        if (expandTimer.current) clearTimeout(expandTimer.current.timer);
-        expandTimer.current = null;
-    }, [draggingId]);
+	// A drag that ends anywhere else (on the tab strip, or cancelled) clears the indicators too.
+	useEffect(() => {
+		if (draggingId) return;
+		setDrop(null);
+		if (expandTimer.current) clearTimeout(expandTimer.current.timer);
+		expandTimer.current = null;
+	}, [draggingId]);
 
-    /**
-     * While dragging, rows the node can never go to are dimmed: anything but a collection for a
-     * collection; for a folder, its own subtree and the Drafts list.
-     */
-    const dragBlocked = useMemo(() => {
-        if (!draggingId) return null;
-        const node = findNode(workspace, draggingId);
-        if (!node) return null;
-        if (node.kind === 'collection') {
-            return { drafts: true, row: (row: TreeRow) => row.kind !== 'collection' };
-        }
-        if (node.kind === 'folder') {
-            const subtree = collectSubtree(workspace, draggingId);
-            const inside = new Set([
-                ...subtree.containers,
-                ...subtree.requests,
-                ...subtree.websockets,
-            ]);
-            return {
-                drafts: true,
-                row: (row: TreeRow) =>
-                    inside.has(row.id) || (row.parentId === null && row.kind !== 'collection'),
-            };
-        }
-        return { drafts: false, row: () => false };
-    }, [draggingId, workspace]);
+	/**
+	 * While dragging, rows the node can never go to are dimmed: anything but a collection for a
+	 * collection; for a folder, its own subtree and the Drafts list.
+	 */
+	const dragBlocked = useMemo(() => {
+		if (!draggingId) return null;
+		const node = findNode(workspace, draggingId);
+		if (!node) return null;
+		if (node.kind === 'collection') {
+			return { drafts: true, row: (row: TreeRow) => row.kind !== 'collection' };
+		}
+		if (node.kind === 'folder') {
+			const subtree = collectSubtree(workspace, draggingId);
+			const inside = new Set([
+				...subtree.containers,
+				...subtree.requests,
+				...subtree.websockets,
+			]);
+			return {
+				drafts: true,
+				row: (row: TreeRow) =>
+					inside.has(row.id) || (row.parentId === null && row.kind !== 'collection'),
+			};
+		}
+		return { drafts: false, row: () => false };
+	}, [draggingId, workspace]);
 
-    // Created once; each handler calls through to the closures of the latest render, so the object
-    // stays stable without going stale.
-    const latest = useRef({
-        open,
-        remove,
-        exportNode,
-        onDragOver,
-        onDrop,
-        endDrag,
-        onOpenSettings,
-        selection,
-    });
-    latest.current = {
-        open,
-        remove,
-        exportNode,
-        onDragOver,
-        onDrop,
-        endDrag,
-        onOpenSettings,
-        selection,
-    };
-    const handlers = useMemo<RowHandlers>(
-        () => ({
-            open: (row) => latest.current.open(row),
-            check: (id) => latest.current.selection.toggle(id),
-            focus: setFocusedId,
-            menuChange: (id, opened) =>
-                setMenuFor((current) => (opened ? id : current === id ? null : current)),
-            rename: (id, name) => actions().renameNode(id, name),
-            cancelRename: () => actions().setRenaming(null),
-            startRename: (id) => actions().setRenaming(id),
-            newRequest: (id) => actions().createRequest(id),
-            newWebSocket: (id) => actions().createWebSocketRequest(id),
-            newFolder: (id) => actions().createFolder(id),
-            duplicate: (id) => actions().duplicateNode(id),
-            moveTo: (id) => openSaveAsDialog({ mode: 'move', id }),
-            remove: (id) => void latest.current.remove(id),
-            settings: (id) => latest.current.onOpenSettings(id),
-            exportNode: (id) => latest.current.exportNode(id),
-            dragStart: (row, event) => {
-                event.dataTransfer.effectAllowed = 'move';
-                event.dataTransfer.setData(TREE_DRAG_TYPE, row.id);
-                startTreeDrag(row.id);
-            },
-            dragEnd: () => latest.current.endDrag(),
-            dragOver: (target, key, event) => latest.current.onDragOver(target, key, event),
-            dragLeave: (key, event) => {
-                if (!event.currentTarget.contains(event.relatedTarget as Node))
-                    setDrop((current) => (current?.key === key ? null : current));
-            },
-            drop: (target, event) => {
-                event.preventDefault();
-                latest.current.onDrop(target, event);
-            },
-        }),
-        [actions],
-    );
+	// Created once; each handler calls through to the closures of the latest render, so the object
+	// stays stable without going stale.
+	const latest = useRef({
+		open,
+		remove,
+		exportNode,
+		onDragOver,
+		onDrop,
+		endDrag,
+		onOpenSettings,
+		selection,
+	});
+	latest.current = {
+		open,
+		remove,
+		exportNode,
+		onDragOver,
+		onDrop,
+		endDrag,
+		onOpenSettings,
+		selection,
+	};
+	const handlers = useMemo<RowHandlers>(
+		() => ({
+			open: (row) => latest.current.open(row),
+			check: (id) => latest.current.selection.toggle(id),
+			focus: setFocusedId,
+			menuChange: (id, opened) =>
+				setMenuFor((current) => (opened ? id : current === id ? null : current)),
+			rename: (id, name) => actions().renameNode(id, name),
+			cancelRename: () => actions().setRenaming(null),
+			startRename: (id) => actions().setRenaming(id),
+			newRequest: (id) => actions().createRequest(id),
+			newWebSocket: (id) => actions().createWebSocketRequest(id),
+			newFolder: (id) => actions().createFolder(id),
+			duplicate: (id) => actions().duplicateNode(id),
+			moveTo: (id) => openSaveAsDialog({ mode: 'move', id }),
+			remove: (id) => void latest.current.remove(id),
+			settings: (id) => latest.current.onOpenSettings(id),
+			exportNode: (id) => latest.current.exportNode(id),
+			dragStart: (row, event) => {
+				event.dataTransfer.effectAllowed = 'move';
+				event.dataTransfer.setData(TREE_DRAG_TYPE, row.id);
+				startTreeDrag(row.id);
+			},
+			dragEnd: () => latest.current.endDrag(),
+			dragOver: (target, key, event) => latest.current.onDragOver(target, key, event),
+			dragLeave: (key, event) => {
+				if (!event.currentTarget.contains(event.relatedTarget as Node))
+					setDrop((current) => (current?.key === key ? null : current));
+			},
+			drop: (target, event) => {
+				event.preventDefault();
+				latest.current.onDrop(target, event);
+			},
+		}),
+		[actions],
+	);
 
-    const renderRow = (row: TreeRow) => (
-        <ExplorerRow
-            key={row.id}
-            row={row}
-            selected={row.id === selectedId}
-            active={row.id === activeId}
-            tabbable={row.id === rovingId}
-            unsaved={unsaved.has(row.id)}
-            renaming={row.id === renamingId}
-            anyRenaming={renamingId !== null}
-            dropPosition={drop?.key === row.id ? drop.position : undefined}
-            dropParent={!!drop && drop.position !== 'inside' && drop.parentId === row.id}
-            dragState={
-                draggingId === row.id ? 'source' : dragBlocked?.row(row) ? 'invalid' : undefined
-            }
-            menuOpen={menuFor === row.id}
-            selecting={selection.selecting}
-            checked={selection.selecting && selection.isSelected(row.id)}
-            handlers={handlers}
-        />
-    );
+	const renderRow = (row: TreeRow) => (
+		<ExplorerRow
+			key={row.id}
+			row={row}
+			selected={row.id === selectedId}
+			active={row.id === activeId}
+			tabbable={row.id === rovingId}
+			unsaved={unsaved.has(row.id)}
+			renaming={row.id === renamingId}
+			anyRenaming={renamingId !== null}
+			dropPosition={drop?.key === row.id ? drop.position : undefined}
+			dropParent={!!drop && drop.position !== 'inside' && drop.parentId === row.id}
+			dragState={
+				draggingId === row.id ? 'source' : dragBlocked?.row(row) ? 'invalid' : undefined
+			}
+			menuOpen={menuFor === row.id}
+			selecting={selection.selecting}
+			checked={selection.selecting && selection.isSelected(row.id)}
+			handlers={handlers}
+		/>
+	);
 
-    // When the row holding the tab stop is scrolled out of the window, the tree itself takes the
-    // tab stop and passes focus on to that row, so keyboard users can always get back in.
-    const rovingIndex = collections.findIndex((row) => row.id === rovingId);
-    const rovingOutside =
-        virtual && rovingIndex >= 0 && (rovingIndex < windowStart || rovingIndex >= windowEnd);
+	// When the row holding the tab stop is scrolled out of the window, the tree itself takes the
+	// tab stop and passes focus on to that row, so keyboard users can always get back in.
+	const rovingIndex = collections.findIndex((row) => row.id === rovingId);
+	const rovingOutside =
+		virtual && rovingIndex >= 0 && (rovingIndex < windowStart || rovingIndex >= windowEnd);
 
-    return (
-        <div className={EXPLORER}>
-            <PanelHeader title="Collections">
-                <SelectModeButton selection={selection} noun="collections and requests" />
-                <Tooltip label="New collection">
-                    <ActionIcon
-                        variant="subtle"
-                        color="gray"
-                        size="sm"
-                        aria-label="New collection"
-                        onClick={() => actions().createCollection()}
-                    >
-                        <IconPlus size={15} />
-                    </ActionIcon>
-                </Tooltip>
-                <Menu position="bottom-end">
-                    <Menu.Target>
-                        <ActionIcon
-                            variant="subtle"
-                            color="gray"
-                            size="sm"
-                            aria-label="Collection actions"
-                        >
-                            <IconDots size={15} />
-                        </ActionIcon>
-                    </Menu.Target>
-                    <Menu.Dropdown>
-                        <Menu.Item
-                            leftSection={<IconBox size={14} />}
-                            onClick={() => actions().createCollection()}
-                        >
-                            New collection
-                        </Menu.Item>
-                        <Menu.Item
-                            leftSection={<IconPlus size={14} />}
-                            onClick={() => {
-                                actions().createRequest(null);
-                                onOpened?.();
-                            }}
-                        >
-                            New draft request
-                        </Menu.Item>
-                        <Menu.Divider />
-                        <Menu.Item
-                            leftSection={<IconFileImport size={14} />}
-                            onClick={() => openImportDialog('files')}
-                        >
-                            Import files or folders…
-                        </Menu.Item>
-                        <Menu.Item
-                            leftSection={<IconTerminal2 size={14} />}
-                            onClick={() => openImportDialog('curl')}
-                        >
-                            Import from cURL…
-                        </Menu.Item>
-                        <Menu.Divider />
-                        <Menu.Item
-                            leftSection={<IconFold size={14} />}
-                            onClick={() => useWorkbenchStore.setState({ expandedIds: new Set() })}
-                        >
-                            Collapse all
-                        </Menu.Item>
-                    </Menu.Dropdown>
-                </Menu>
-            </PanelHeader>
-            <SelectionBar selection={selection} label="Collection selection">
-                <BulkDeleteButton
-                    selection={selection}
-                    noun="items"
-                    onDelete={() => void removeSelected()}
-                />
-            </SelectionBar>
+	return (
+		<div className={EXPLORER}>
+			<PanelHeader title="Collections">
+				<SelectModeButton selection={selection} noun="collections and requests" />
+				<Tooltip label="New collection">
+					<ActionIcon
+						variant="subtle"
+						color="gray"
+						size="sm"
+						aria-label="New collection"
+						onClick={() => actions().createCollection()}
+					>
+						<IconPlus size={15} />
+					</ActionIcon>
+				</Tooltip>
+				<Menu position="bottom-end">
+					<Menu.Target>
+						<ActionIcon
+							variant="subtle"
+							color="gray"
+							size="sm"
+							aria-label="Collection actions"
+						>
+							<IconDots size={15} />
+						</ActionIcon>
+					</Menu.Target>
+					<Menu.Dropdown>
+						<Menu.Item
+							leftSection={<IconBox size={14} />}
+							onClick={() => actions().createCollection()}
+						>
+							New collection
+						</Menu.Item>
+						<Menu.Item
+							leftSection={<IconPlus size={14} />}
+							onClick={() => {
+								actions().createRequest(null);
+								onOpened?.();
+							}}
+						>
+							New draft request
+						</Menu.Item>
+						<Menu.Divider />
+						<Menu.Item
+							leftSection={<IconFileImport size={14} />}
+							onClick={() => openImportDialog('files')}
+						>
+							Import files or folders…
+						</Menu.Item>
+						<Menu.Item
+							leftSection={<IconTerminal2 size={14} />}
+							onClick={() => openImportDialog('curl')}
+						>
+							Import from cURL…
+						</Menu.Item>
+						<Menu.Divider />
+						<Menu.Item
+							leftSection={<IconFold size={14} />}
+							onClick={() => useWorkbenchStore.setState({ expandedIds: new Set() })}
+						>
+							Collapse all
+						</Menu.Item>
+					</Menu.Dropdown>
+				</Menu>
+			</PanelHeader>
+			<SelectionBar selection={selection} label="Collection selection">
+				<BulkDeleteButton
+					selection={selection}
+					noun="items"
+					onDelete={() => void removeSelected()}
+				/>
+			</SelectionBar>
 
-            <TextInput
-                size="xs"
-                className="mx-2 my-1.5"
-                aria-label="Filter collections"
-                placeholder="Search requests…"
-                leftSection={<IconSearch size={14} />}
-                value={filter}
-                onChange={(event) => setFilter(event.currentTarget.value)}
-                onKeyDown={(event) => {
-                    if (event.key === 'Escape') setFilter('');
-                    if (event.key === 'ArrowDown' && rows[0]) {
-                        event.preventDefault();
-                        focusRow(rows[0].id);
-                    }
-                }}
-                rightSection={
-                    filter ? (
-                        <CloseButton
-                            size="xs"
-                            aria-label="Clear filter"
-                            onClick={() => setFilter('')}
-                        />
-                    ) : null
-                }
-            />
+			<TextInput
+				size="xs"
+				className="mx-2 my-1.5"
+				aria-label="Filter collections"
+				placeholder="Search requests…"
+				leftSection={<IconSearch size={14} />}
+				value={filter}
+				onChange={(event) => setFilter(event.currentTarget.value)}
+				onKeyDown={(event) => {
+					if (event.key === 'Escape') setFilter('');
+					if (event.key === 'ArrowDown' && rows[0]) {
+						event.preventDefault();
+						focusRow(rows[0].id);
+					}
+				}}
+				rightSection={
+					filter ? (
+						<CloseButton
+							size="xs"
+							aria-label="Clear filter"
+							onClick={() => setFilter('')}
+						/>
+					) : null
+				}
+			/>
 
-            <div
-                ref={treeRef}
-                role="tree"
-                aria-label="Collections"
-                className={TREE}
-                onKeyDown={onKeyDown}
-                onScroll={virtual ? onScroll : undefined}
-                tabIndex={rovingOutside ? 0 : undefined}
-                onFocus={(event) => {
-                    if (rovingOutside && rovingId && event.target === event.currentTarget)
-                        focusRow(rovingId);
-                }}
-            >
-                {windowStart > 0 && (
-                    <div style={{ height: windowStart * ROW_HEIGHT }} aria-hidden />
-                )}
-                {collections.slice(windowStart, windowEnd).map(renderRow)}
-                {windowEnd < collections.length && (
-                    <div
-                        style={{ height: (collections.length - windowEnd) * ROW_HEIGHT }}
-                        aria-hidden
-                    />
-                )}
-                {workspace.collections.length === 0 && !filter && (
-                    <div className="flex flex-col items-start gap-2 px-2.5 py-1.5">
-                        <Text size="xs" className="text-dimmed">
-                            Collections group requests into folders that can share authorization.
-                        </Text>
-                        <Tooltip label="New collection">
-                            <ActionIcon
-                                variant="light"
-                                aria-label="Create a collection"
-                                onClick={() => actions().createCollection()}
-                            >
-                                <IconPlus size={15} />
-                            </ActionIcon>
-                        </Tooltip>
-                    </div>
-                )}
+			<div
+				ref={treeRef}
+				role="tree"
+				aria-label="Collections"
+				className={TREE}
+				onKeyDown={onKeyDown}
+				onScroll={virtual ? onScroll : undefined}
+				tabIndex={rovingOutside ? 0 : undefined}
+				onFocus={(event) => {
+					if (rovingOutside && rovingId && event.target === event.currentTarget)
+						focusRow(rovingId);
+				}}
+			>
+				{windowStart > 0 && (
+					<div style={{ height: windowStart * ROW_HEIGHT }} aria-hidden />
+				)}
+				{collections.slice(windowStart, windowEnd).map(renderRow)}
+				{windowEnd < collections.length && (
+					<div
+						style={{ height: (collections.length - windowEnd) * ROW_HEIGHT }}
+						aria-hidden
+					/>
+				)}
+				{workspace.collections.length === 0 && !filter && (
+					<div className="flex flex-col items-start gap-2 px-2.5 py-1.5">
+						<Text size="xs" className="text-dimmed">
+							Collections group requests into folders that can share authorization.
+						</Text>
+						<Tooltip label="New collection">
+							<ActionIcon
+								variant="light"
+								aria-label="Create a collection"
+								onClick={() => actions().createCollection()}
+							>
+								<IconPlus size={15} />
+							</ActionIcon>
+						</Tooltip>
+					</div>
+				)}
 
-                <div
-                    className={SECTION_HEADING}
-                    data-drop={drop?.toDrafts ? '' : undefined}
-                    data-drag={dragBlocked?.drafts ? 'invalid' : undefined}
-                    onDragOver={(event) => handlers.dragOver('drafts', 'drafts', event)}
-                    onDragLeave={(event) => handlers.dragLeave('drafts', event)}
-                    onDrop={(event) => handlers.drop('drafts', event)}
-                    role="presentation"
-                >
-                    Drafts
-                </div>
-                {draftRows.map(renderRow)}
-                {draftRows.length === 0 && (
-                    <Text size="xs" className="px-3 py-1 text-dimmed">
-                        {filter
-                            ? 'No matching drafts.'
-                            : 'Requests not saved in a collection appear here.'}
-                    </Text>
-                )}
-                {filter && rows.length === 0 && (
-                    <Text size="xs" className="px-3 py-2 text-dimmed">
-                        Nothing matches “{filter}”.
-                    </Text>
-                )}
-            </div>
-        </div>
-    );
+				<div
+					className={SECTION_HEADING}
+					data-drop={drop?.toDrafts ? '' : undefined}
+					data-drag={dragBlocked?.drafts ? 'invalid' : undefined}
+					onDragOver={(event) => handlers.dragOver('drafts', 'drafts', event)}
+					onDragLeave={(event) => handlers.dragLeave('drafts', event)}
+					onDrop={(event) => handlers.drop('drafts', event)}
+					role="presentation"
+				>
+					Drafts
+				</div>
+				{draftRows.map(renderRow)}
+				{draftRows.length === 0 && (
+					<Text size="xs" className="px-3 py-1 text-dimmed">
+						{filter
+							? 'No matching drafts.'
+							: 'Requests not saved in a collection appear here.'}
+					</Text>
+				)}
+				{filter && rows.length === 0 && (
+					<Text size="xs" className="px-3 py-2 text-dimmed">
+						Nothing matches “{filter}”.
+					</Text>
+				)}
+			</div>
+		</div>
+	);
 }

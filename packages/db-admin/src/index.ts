@@ -14,6 +14,7 @@ export * from './events';
 export * from './mongo';
 export * from './objects';
 export * from './rowEdit';
+export * from './serverAdmin';
 export * from './sqlBody';
 export * from './tableDesign';
 export * from './typeCatalog';
