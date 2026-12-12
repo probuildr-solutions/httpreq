@@ -78,7 +78,7 @@ const rendererEntry = app.isPackaged
 const contentSecurityPolicy = buildContentSecurityPolicy(!!devServer);
 
 /** Matches the renderer's body colour, so the window can be shown before the page paints. */
-const windowBackground = () => (nativeTheme.shouldUseDarkColors ? '#1f1f1f' : '#ffffff');
+const windowBackground = () => (nativeTheme.shouldUseDarkColors ? '#121314' : '#ffffff');
 
 // Only the top-level document of the app may use shell IPC; subframes have a parent frame.
 const isTrustedSender = (event: IpcMainEvent | IpcMainInvokeEvent) =>
@@ -315,8 +315,8 @@ ipcMain.on('updates:install', (event) => {
 const splashUrl = (): string => {
 	const dark = nativeTheme.shouldUseDarkColors;
 	const [background, foreground, track] = dark
-		? ['#1f1f1f', '#d4d4d4', '#3a3a3a']
-		: ['#ffffff', '#1f1f1f', '#e2e2e2'];
+		? ['#121314', '#bfbfbf', '#2a2b2c']
+		: ['#ffffff', '#202020', '#e4e5e6'];
 	const html = `<!doctype html><meta charset="utf-8"><title>HttpReq</title>
 <style>
 html,body{margin:0;height:100%;background:${background};color:${foreground};overflow:hidden}

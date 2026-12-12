@@ -344,7 +344,7 @@ export const MenuBar = memo(function MenuBar({ menus, commands, mac, altKeyNavig
 											}
 											className={cx(
 												'grid min-h-[26px] cursor-default grid-cols-[18px_1fr_auto] items-center gap-1.5 rounded-md py-0 pr-3 pl-1 text-[13px] whitespace-nowrap text-fg outline-none select-none',
-												'focus:bg-chrome-pressed focus-visible:bg-chrome-pressed forced-colors:focus:outline-2 forced-colors:focus:-outline-offset-2 forced-colors:focus:outline-[Highlight]',
+												'focus:bg-[var(--color-menu-select)] forced-colors:focus:outline-2 forced-colors:focus:-outline-offset-2 forced-colors:focus:outline-[Highlight]',
 												'data-[disabled]:text-dimmed data-[disabled]:opacity-55 data-[disabled]:focus:bg-transparent data-[disabled]:focus:text-dimmed',
 											)}
 											onClick={() => activate(entry.command)}
