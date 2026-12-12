@@ -412,8 +412,8 @@ export class MysqlConnection {
 		return this.closedWith !== undefined;
 	}
 
-	/** Starts a statement. Throws if another is still running. */
-	query(sql: string, options: MysqlQueryOptions = {}): MysqlQuery {
+	/** Starts a statement, given as text or UTF-8 bytes. Throws if another is still running. */
+	query(sql: string | Uint8Array, options: MysqlQueryOptions = {}): MysqlQuery {
 		if (this.closedWith !== undefined) {
 			throw new DbError('CONNECTION_FAILED', 'The connection is closed.');
 		}
@@ -431,7 +431,8 @@ export class MysqlConnection {
 		);
 		this.current = query;
 		this.handler = (packet) => query.handle(packet);
-		this.send(Buffer.concat([Buffer.from([0x03]), Buffer.from(sql, 'utf8')]), 0);
+		const body = typeof sql === 'string' ? Buffer.from(sql, 'utf8') : sql;
+		this.send(Buffer.concat([Buffer.from([0x03]), body]), 0);
 		// Anything that arrived before the handler was set belongs to this statement.
 		for (const packet of this.inbox.splice(0)) query.handle(packet);
 		return query;

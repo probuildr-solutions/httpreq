@@ -562,9 +562,11 @@ export function ImportDialog({
 export function ScriptDialog({
 	profileId: initialProfile,
 	file,
+	database: initialDatabase,
 }: {
 	profileId: string | null;
 	file: { token: string; name: string; size: number };
+	database?: string;
 }) {
 	const manager = useDbManager();
 	const profiles = useProfiles((s) => s.profiles).filter((p) =>
@@ -572,10 +574,14 @@ export function ScriptDialog({
 	);
 	const [profileId, setProfileId] = useState<string | null>(initialProfile);
 	const [onError, setOnError] = useState<'stop' | 'continue'>('stop');
-	const [transaction, setTransaction] = useState<'none' | 'single'>('none');
+	const [chosenTransaction, setTransaction] = useState<'none' | 'batch' | 'single'>('batch');
+	const [database, setDatabase] = useState(initialDatabase ?? '');
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const profile = profiles.find((p) => p.id === profileId);
+	const mysql = profile?.settings.engine === 'mysql';
+	// Committing in batches is MySQL's for now.
+	const transaction = !mysql && chosenTransaction === 'batch' ? 'none' : chosenTransaction;
 
 	const start = async () => {
 		if (!manager.db || !profile) return;
@@ -587,6 +593,7 @@ export function ScriptDialog({
 			dialect: profile.settings.engine as 'mysql' | 'postgresql',
 			onError,
 			transaction,
+			...(mysql && database.trim() ? { database: database.trim() } : {}),
 		};
 		try {
 			if (!(await manager.connect(profile.id)))
@@ -608,7 +615,7 @@ export function ScriptDialog({
 		<AppModal
 			opened
 			onClose={closeAdminDialog}
-			title={`Execute ${file.name}`}
+			title={`Import ${file.name}`}
 			footer={
 				<>
 					<Button size="xs" variant="subtle" onClick={closeAdminDialog}>
@@ -620,7 +627,7 @@ export function ScriptDialog({
 						disabled={!profile}
 						onClick={() => void start()}
 					>
-						Execute
+						Import
 					</Button>
 				</>
 			}
@@ -636,6 +643,15 @@ export function ScriptDialog({
 					data={profiles.map((p) => ({ value: p.id, label: p.name }))}
 					onChange={setProfileId}
 				/>
+				{mysql && (
+					<TextInput
+						label="Database"
+						description="Used unless the file chooses one with USE, as mysqldump --databases does. Created if it does not exist."
+						placeholder="Optional"
+						value={database}
+						onChange={(event) => setDatabase(event.target.value)}
+					/>
+				)}
 				<Select
 					label="When a statement fails"
 					value={onError}
@@ -646,18 +662,23 @@ export function ScriptDialog({
 					onChange={(v) => v && setOnError(v as 'stop' | 'continue')}
 				/>
 				<Select
-					label="Transaction"
+					label="Commit"
 					description={
 						transaction === 'single'
-							? 'Everything is committed at the end, or rolled back if a statement fails.'
-							: 'Each statement is committed as it runs.'
+							? 'Row changes are rolled back if a statement fails. MySQL commits table changes (CREATE, DROP, ALTER) at once regardless.'
+							: transaction === 'batch'
+								? 'Fastest. A stopped or failed import can be resumed from the last commit.'
+								: mysql
+									? 'Slower for many small statements. Can be resumed after any statement.'
+									: 'Each statement is committed as it runs.'
 					}
 					value={transaction}
 					data={[
-						{ value: 'none', label: 'None (autocommit)' },
+						...(mysql ? [{ value: 'batch', label: 'Every few megabytes' }] : []),
+						{ value: 'none', label: 'After each statement' },
 						{ value: 'single', label: 'One transaction for the whole file' },
 					]}
-					onChange={(v) => v && setTransaction(v as 'none' | 'single')}
+					onChange={(v) => v && setTransaction(v as 'none' | 'batch' | 'single')}
 				/>
 				{error && <Alert color="red">{error}</Alert>}
 			</div>

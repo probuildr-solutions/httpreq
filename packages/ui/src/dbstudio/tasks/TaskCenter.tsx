@@ -5,7 +5,7 @@
 
 import { IconListCheck } from '../../icons';
 import { useEffect, useState } from 'react';
-import type { DbImportRequest, DbTaskSnapshot } from '@httpreq/shared';
+import type { DbImportRequest, DbScriptTaskRequest, DbTaskSnapshot } from '@httpreq/shared';
 import { formatDuration, formatSize } from '../../format';
 import { ActionIcon, Button, Popover, Progress, Text, Tooltip, cx } from '../../kit';
 import { usePreferences } from '../../preferences';
@@ -191,12 +191,21 @@ function TaskRow({ task }: { task: DbTaskSnapshot }) {
 	const stored = taskRequestOf(task.id);
 	const canResume =
 		(task.state === 'FAILED' || task.state === 'CANCELLED') &&
-		task.type === 'import' &&
 		!!task.checkpoint &&
-		stored?.op === 'import';
+		(stored?.op === 'import' || stored?.op === 'script');
 	const resume = async () => {
 		if (!db || !stored) return;
 		const id = newTaskId();
+		if (stored.op === 'script') {
+			const script: DbScriptTaskRequest = {
+				...(stored.request as DbScriptTaskRequest),
+				taskId: id,
+				resume: task.checkpoint,
+			};
+			rememberTaskRequest(id, 'script', script);
+			await db.startScriptTask(script);
+			return;
+		}
 		const request: DbImportRequest = {
 			...(stored.request as DbImportRequest),
 			taskId: id,

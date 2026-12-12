@@ -41,10 +41,10 @@ export async function retryTask(db: DbApi, task: DbTaskSnapshot): Promise<string
 			return taskId;
 		}
 		case 'script': {
-			const request: DbScriptTaskRequest = {
-				...(stored.request as DbScriptTaskRequest),
-				taskId,
-			};
+			// Like an import: a fresh attempt, "Resume import" is what continues from a checkpoint.
+			const { resume: _resume, ...rest } = stored.request as DbScriptTaskRequest;
+			void _resume;
+			const request: DbScriptTaskRequest = { ...rest, taskId };
 			rememberTaskRequest(taskId, 'script', request);
 			await db.startScriptTask(request);
 			return taskId;

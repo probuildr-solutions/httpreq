@@ -571,8 +571,13 @@ export interface DbScriptTaskRequest {
 	fileToken: string;
 	dialect: 'mysql' | 'postgresql';
 	onError: 'stop' | 'continue';
-	transaction?: 'none' | 'single';
+	/** `none` commits each statement, `batch` every few megabytes, `single` once at the end. */
+	transaction?: 'none' | 'batch' | 'single';
 	statementTimeoutMs?: number;
+	/** MySQL: the database to use until the file chooses one. Created if it does not exist. */
+	database?: string;
+	/** Where an interrupted run stopped, from its task, to carry on from there. */
+	resume?: unknown;
 }
 
 /** Reply to starting a task that asks for a destination: the user may cancel the dialog. */

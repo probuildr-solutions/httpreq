@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConnectionsSection } from './ConnectionsSection';
 import { DbManagerContext, type DbManagerApi } from './useDbManager';
@@ -142,6 +142,33 @@ describe('working database', () => {
 		expect(Object.values(useAdmin.getState().tabs)).toMatchObject([
 			{ kind: 'database', database: 'shop' },
 		]);
+	});
+});
+
+describe('connecting', () => {
+	const serverTabs = () =>
+		Object.values(useAdmin.getState().tabs).filter((tab) => tab.kind === 'server');
+
+	beforeEach(() => useAdmin.setState({ tabs: {} }));
+
+	it('shows the server information as soon as the first click has connected', async () => {
+		vi.mocked(manager.connect).mockResolvedValue(true);
+		renderSection();
+		fireEvent.click(screen.getByTitle(/Alpha server/));
+		await waitFor(() =>
+			expect(serverTabs()).toMatchObject([
+				{ title: 'Server · Alpha server', state: { section: 'overview' } },
+			]),
+		);
+	});
+
+	it('opens nothing when the connection fails', async () => {
+		vi.mocked(manager.connect).mockResolvedValue(false);
+		renderSection();
+		await act(async () => {
+			fireEvent.click(screen.getByTitle(/Alpha server/));
+		});
+		expect(serverTabs()).toHaveLength(0);
 	});
 });
 

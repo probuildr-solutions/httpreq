@@ -113,7 +113,7 @@ export class MysqlSession implements RelationalSession {
 
 	execute(sql: string, options: ExecuteOptions = {}): Execution {
 		throwIfAborted(options.signal);
-		const query = this.main.query(sql, { pageRows: options.pageRows });
+		const query = this.main.query(options.bytes ?? sql, { pageRows: options.pageRows });
 		const timeoutMs = options.timeoutMs ?? this.config.queryTimeoutMs;
 		let timedOut = false;
 		let cancelled = false;
