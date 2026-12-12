@@ -13,22 +13,22 @@ import { MONO_FONT_FAMILY } from '../theme';
  * away from the app's four spaces.
  */
 export const BASE_EDITOR_OPTIONS: editor.IStandaloneEditorConstructionOptions = {
-    minimap: { enabled: false },
-    fontSize: 14,
-    fontFamily: MONO_FONT_FAMILY,
-    scrollBeyondLastLine: false,
-    automaticLayout: true,
-    fixedOverflowWidgets: true,
-    tabSize: INDENT_SIZE,
-    insertSpaces: true,
-    detectIndentation: false,
-    lineNumbersMinChars: 3,
-    renderLineHighlight: 'line',
-    smoothScrolling: true,
-    cursorSmoothCaretAnimation: 'on',
-    cursorBlinking: 'smooth',
-    // The scrollbar track stays out of the way of a compact panel.
-    scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
+	minimap: { enabled: false },
+	fontSize: 14,
+	fontFamily: MONO_FONT_FAMILY,
+	scrollBeyondLastLine: false,
+	automaticLayout: true,
+	fixedOverflowWidgets: true,
+	tabSize: INDENT_SIZE,
+	insertSpaces: true,
+	detectIndentation: false,
+	lineNumbersMinChars: 3,
+	renderLineHighlight: 'line',
+	smoothScrolling: true,
+	cursorSmoothCaretAnimation: 'on',
+	cursorBlinking: 'smooth',
+	// The scrollbar track stays out of the way of a compact panel.
+	scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
 };
 
 /**
@@ -38,40 +38,40 @@ export const BASE_EDITOR_OPTIONS: editor.IStandaloneEditorConstructionOptions = 
  * offer words from the body editor beside it).
  */
 export const AUTHORING_OPTIONS: editor.IStandaloneEditorConstructionOptions = {
-    autoClosingBrackets: 'languageDefined',
-    autoClosingQuotes: 'languageDefined',
-    autoClosingOvertype: 'auto',
-    autoSurround: 'languageDefined',
-    bracketPairColorization: { enabled: true },
-    matchBrackets: 'always',
-    suggestOnTriggerCharacters: true,
-    tabCompletion: 'on',
-    wordBasedSuggestions: 'currentDocument',
-    parameterHints: { enabled: true },
-    suggest: {
-        showWords: true,
-        preview: true,
-        insertMode: 'replace',
-        snippetsPreventQuickSuggestions: false,
-    },
-    quickSuggestions: { other: true, comments: false, strings: false },
-    formatOnPaste: false,
+	autoClosingBrackets: 'languageDefined',
+	autoClosingQuotes: 'languageDefined',
+	autoClosingOvertype: 'auto',
+	autoSurround: 'languageDefined',
+	bracketPairColorization: { enabled: true },
+	matchBrackets: 'always',
+	suggestOnTriggerCharacters: true,
+	tabCompletion: 'on',
+	wordBasedSuggestions: 'currentDocument',
+	parameterHints: { enabled: true },
+	suggest: {
+		showWords: true,
+		preview: true,
+		insertMode: 'replace',
+		snippetsPreventQuickSuggestions: false,
+	},
+	quickSuggestions: { other: true, comments: false, strings: false },
+	formatOnPaste: false,
 };
 
 /** Options for output the user only reads: generated code, a response. */
 export const READ_ONLY_OPTIONS: editor.IStandaloneEditorConstructionOptions = {
-    readOnly: true,
-    renderLineHighlight: 'none',
-    padding: { top: 8, bottom: 8 },
-    domReadOnly: true,
-    contextmenu: true,
-    occurrencesHighlight: 'off',
-    selectionHighlight: false,
+	readOnly: true,
+	renderLineHighlight: 'none',
+	padding: { top: 8, bottom: 8 },
+	domReadOnly: true,
+	contextmenu: true,
+	occurrencesHighlight: 'off',
+	selectionHighlight: false,
 };
 
 /** Applies the app's indentation to a model, whatever it was created with. */
 export const applyIndentation = (model: editor.ITextModel | null | undefined) =>
-    model?.updateOptions({ tabSize: INDENT_SIZE, indentSize: INDENT_SIZE, insertSpaces: true });
+	model?.updateOptions({ tabSize: INDENT_SIZE, indentSize: INDENT_SIZE, insertSpaces: true });
 
 /**
  * Large File Mode: what is switched off so a big document stays responsive. Everything here costs
@@ -82,38 +82,38 @@ export const applyIndentation = (model: editor.ITextModel | null | undefined) =>
  * for explicitly.
  */
 export const LARGE_FILE_OPTIONS: editor.IStandaloneEditorConstructionOptions = {
-    largeFileOptimizations: true,
-    minimap: { enabled: false },
-    folding: false,
-    foldingHighlight: false,
-    showFoldingControls: 'never',
-    bracketPairColorization: { enabled: false },
-    matchBrackets: 'never',
-    guides: { bracketPairs: false, indentation: false },
-    occurrencesHighlight: 'off',
-    selectionHighlight: false,
-    wordBasedSuggestions: 'off',
-    quickSuggestions: false,
-    suggestOnTriggerCharacters: false,
-    parameterHints: { enabled: false },
-    hover: { enabled: false },
-    links: false,
-    colorDecorators: false,
-    codeLens: false,
-    lightbulb: { enabled: 'off' as never },
-    formatOnPaste: false,
-    formatOnType: false,
-    renderWhitespace: 'none',
-    renderLineHighlight: 'none',
-    stickyScroll: { enabled: false },
-    'semanticHighlighting.enabled': false,
-    unicodeHighlight: {
-        ambiguousCharacters: false,
-        invisibleCharacters: false,
-        nonBasicASCII: false,
-    },
-    smoothScrolling: false,
-    cursorSmoothCaretAnimation: 'off',
-    wordWrap: 'off',
-    maxTokenizationLineLength: 2000,
+	largeFileOptimizations: true,
+	minimap: { enabled: false },
+	folding: false,
+	foldingHighlight: false,
+	showFoldingControls: 'never',
+	bracketPairColorization: { enabled: false },
+	matchBrackets: 'never',
+	guides: { bracketPairs: false, indentation: false },
+	occurrencesHighlight: 'off',
+	selectionHighlight: false,
+	wordBasedSuggestions: 'off',
+	quickSuggestions: false,
+	suggestOnTriggerCharacters: false,
+	parameterHints: { enabled: false },
+	hover: { enabled: false },
+	links: false,
+	colorDecorators: false,
+	codeLens: false,
+	lightbulb: { enabled: 'off' as never },
+	formatOnPaste: false,
+	formatOnType: false,
+	renderWhitespace: 'none',
+	renderLineHighlight: 'none',
+	stickyScroll: { enabled: false },
+	'semanticHighlighting.enabled': false,
+	unicodeHighlight: {
+		ambiguousCharacters: false,
+		invisibleCharacters: false,
+		nonBasicASCII: false,
+	},
+	smoothScrolling: false,
+	cursorSmoothCaretAnimation: 'off',
+	wordWrap: 'off',
+	maxTokenizationLineLength: 2000,
 };

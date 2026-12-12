@@ -152,81 +152,81 @@ Contracts live in `db-core`. The brief's single flat list is split into **capabi
 
 ```ts
 interface DatabaseProvider {
-    readonly id: string; // 'mysql' | 'postgresql' | 'mongodb' | third-party later
-    readonly displayName: string;
-    readonly capabilities: ReadonlySet<Capability>; // 'sql', 'documents', 'explain', 'transactions', 'procedures', ...
-    createConnector(config: ConnectionConfig): Connector; // factory; no I/O
+  readonly id: string; // 'mysql' | 'postgresql' | 'mongodb' | third-party later
+  readonly displayName: string;
+  readonly capabilities: ReadonlySet<Capability>; // 'sql', 'documents', 'explain', 'transactions', 'procedures', ...
+  createConnector(config: ConnectionConfig): Connector; // factory; no I/O
 }
 
 interface Connector {
-    connect(signal: AbortSignal): Promise<Session>;
-    testConnection(signal: AbortSignal): Promise<TestResult>; // connects, checks version/permissions, disconnects
+  connect(signal: AbortSignal): Promise<Session>;
+  testConnection(signal: AbortSignal): Promise<TestResult>; // connects, checks version/permissions, disconnects
 }
 
 interface Session extends AsyncDisposable {
-    readonly info: ServerInfo; // version, auth user, TLS state
-    disconnect(): Promise<void>;
-    cancel(opId: OperationId): Promise<void>; // out-of-band: PG cancel request, MySQL KILL QUERY, Mongo killOp
-    getMetadata(path?: MetadataPath): Promise<MetadataNode[]>; // generic explorer tree, lazy
-    getPermissions(): Promise<PermissionSet>; // drives "database permission awareness"
+  readonly info: ServerInfo; // version, auth user, TLS state
+  disconnect(): Promise<void>;
+  cancel(opId: OperationId): Promise<void>; // out-of-band: PG cancel request, MySQL KILL QUERY, Mongo killOp
+  getMetadata(path?: MetadataPath): Promise<MetadataNode[]>; // generic explorer tree, lazy
+  getPermissions(): Promise<PermissionSet>; // drives "database permission awareness"
 }
 
 // Relational capability (MySQL, PostgreSQL)
 interface RelationalSession extends Session {
-    execute(sql: string, opts: ExecuteOptions): ResultStream; // one statement, streaming
-    executeScript(source: StatementSource, opts: ScriptOptions): ScriptRun; // iterates a statement index lazily
-    explain(sql: string, opts: ExplainOptions): Promise<ExplainPlan>;
-    begin(): Promise<void>;
-    commit(): Promise<void>;
-    rollback(): Promise<void>;
-    getDatabases(): Promise<DatabaseInfo[]>;
-    getSchemas(db?: string): Promise<SchemaInfo[]>;
-    getTables(ref: SchemaRef): Promise<TableInfo[]>;
-    getViews(ref: SchemaRef): Promise<ViewInfo[]>;
-    getColumns(ref: TableRef): Promise<ColumnInfo[]>;
-    getIndexes(ref: TableRef): Promise<IndexInfo[]>;
-    getConstraints(ref: TableRef): Promise<ConstraintInfo[]>;
-    getRoutines(ref: SchemaRef): Promise<RoutineInfo[]>; // procedures + functions, kind-tagged
-    // optional, capability-gated: getTriggers, getEvents (MySQL), getSequences, getExtensions,
-    // getMaterializedViews (PostgreSQL), getSessions / killSession, getServerStatus
+  execute(sql: string, opts: ExecuteOptions): ResultStream; // one statement, streaming
+  executeScript(source: StatementSource, opts: ScriptOptions): ScriptRun; // iterates a statement index lazily
+  explain(sql: string, opts: ExplainOptions): Promise<ExplainPlan>;
+  begin(): Promise<void>;
+  commit(): Promise<void>;
+  rollback(): Promise<void>;
+  getDatabases(): Promise<DatabaseInfo[]>;
+  getSchemas(db?: string): Promise<SchemaInfo[]>;
+  getTables(ref: SchemaRef): Promise<TableInfo[]>;
+  getViews(ref: SchemaRef): Promise<ViewInfo[]>;
+  getColumns(ref: TableRef): Promise<ColumnInfo[]>;
+  getIndexes(ref: TableRef): Promise<IndexInfo[]>;
+  getConstraints(ref: TableRef): Promise<ConstraintInfo[]>;
+  getRoutines(ref: SchemaRef): Promise<RoutineInfo[]>; // procedures + functions, kind-tagged
+  // optional, capability-gated: getTriggers, getEvents (MySQL), getSequences, getExtensions,
+  // getMaterializedViews (PostgreSQL), getSessions / killSession, getServerStatus
 }
 
 // Document capability (MongoDB)
 interface DocumentSession extends Session {
-    listDatabases(): Promise<DocDatabaseInfo[]>;
-    listCollections(db: string): Promise<CollectionInfo[]>;
-    find(ref: CollectionRef, q: FindQuery, opts: CursorOptions): DocumentStream; // streaming cursor
-    aggregate(ref: CollectionRef, pipeline: Stage[], opts: CursorOptions): DocumentStream;
-    insertMany(
-        ref: CollectionRef,
-        docs: AsyncIterable<Doc>,
-        opts: WriteOptions,
-    ): Promise<WriteSummary>;
-    replaceOne(ref: CollectionRef, filter: Filter, doc: Doc): Promise<WriteSummary>;
-    deleteMany(ref: CollectionRef, filter: Filter): Promise<WriteSummary>;
-    listIndexes(ref: CollectionRef): Promise<DocIndexInfo[]>;
-    createIndex(ref: CollectionRef, spec: IndexSpec): Promise<void>;
-    dropIndex(ref: CollectionRef, name: string): Promise<void>;
-    explain(ref: CollectionRef, q: FindQuery | Stage[]): Promise<ExplainPlan>;
-    stats(ref: CollectionRef): Promise<CollectionStats>;
-    inferSchema(ref: CollectionRef, sample: SampleOptions): Promise<InferredSchema>; // delegates to schema-engine
+  listDatabases(): Promise<DocDatabaseInfo[]>;
+  listCollections(db: string): Promise<CollectionInfo[]>;
+  find(ref: CollectionRef, q: FindQuery, opts: CursorOptions): DocumentStream; // streaming cursor
+  aggregate(ref: CollectionRef, pipeline: Stage[], opts: CursorOptions): DocumentStream;
+  insertMany(
+    ref: CollectionRef,
+    docs: AsyncIterable<Doc>,
+    opts: WriteOptions,
+  ): Promise<WriteSummary>;
+  replaceOne(ref: CollectionRef, filter: Filter, doc: Doc): Promise<WriteSummary>;
+  deleteMany(ref: CollectionRef, filter: Filter): Promise<WriteSummary>;
+  listIndexes(ref: CollectionRef): Promise<DocIndexInfo[]>;
+  createIndex(ref: CollectionRef, spec: IndexSpec): Promise<void>;
+  dropIndex(ref: CollectionRef, name: string): Promise<void>;
+  explain(ref: CollectionRef, q: FindQuery | Stage[]): Promise<ExplainPlan>;
+  stats(ref: CollectionRef): Promise<CollectionStats>;
+  inferSchema(ref: CollectionRef, sample: SampleOptions): Promise<InferredSchema>; // delegates to schema-engine
 }
 
 // Shared streaming primitives (db-core + streaming-engine)
 interface ResultStream extends AsyncIterable<ResultPage> {
-    readonly columns: Promise<ColumnMeta[]>; // multiple result sets: stream yields ResultSetStart/Page/End events
-    cancel(): void;
-    readonly stats: ResultStats; // rows, bytes, elapsed
+  readonly columns: Promise<ColumnMeta[]>; // multiple result sets: stream yields ResultSetStart/Page/End events
+  cancel(): void;
+  readonly stats: ResultStats; // rows, bytes, elapsed
 }
 
 // Import / export: provider-neutral, stream-based, provider only supplies the sink/source
 interface ImportSink {
-    write(batch: Batch): Promise<void>;
-    commit(): Promise<void>;
-    abort(): Promise<void>;
+  write(batch: Batch): Promise<void>;
+  commit(): Promise<void>;
+  abort(): Promise<void>;
 }
 interface ExportSource {
-    open(opts: ExportOptions): AsyncIterable<Batch>;
+  open(opts: ExportOptions): AsyncIterable<Batch>;
 }
 ```
 

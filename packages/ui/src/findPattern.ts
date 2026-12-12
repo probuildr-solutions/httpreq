@@ -5,15 +5,15 @@
 
 /** The three switches of the response search, as in a code editor's find box. */
 export interface FindOptions {
-    matchCase: boolean;
-    wholeWord: boolean;
-    regex: boolean;
+	matchCase: boolean;
+	wholeWord: boolean;
+	regex: boolean;
 }
 
 export const DEFAULT_FIND_OPTIONS: FindOptions = {
-    matchCase: false,
-    wholeWord: false,
-    regex: false,
+	matchCase: false,
+	wholeWord: false,
+	regex: false,
 };
 
 /**
@@ -21,14 +21,14 @@ export const DEFAULT_FIND_OPTIONS: FindOptions = {
  * search for: an empty query, or a regular expression that does not parse.
  */
 export function findPattern(query: string, options: FindOptions): RegExp | null {
-    if (!query) return null;
-    const source = options.regex ? query : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const flags = options.matchCase ? 'g' : 'gi';
-    try {
-        // Checked on its own first, so the word guards cannot make a broken pattern parse.
-        const pattern = new RegExp(source, flags);
-        return options.wholeWord ? new RegExp(`(?<!\\w)(?:${source})(?!\\w)`, flags) : pattern;
-    } catch {
-        return null;
-    }
+	if (!query) return null;
+	const source = options.regex ? query : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const flags = options.matchCase ? 'g' : 'gi';
+	try {
+		// Checked on its own first, so the word guards cannot make a broken pattern parse.
+		const pattern = new RegExp(source, flags);
+		return options.wholeWord ? new RegExp(`(?<!\\w)(?:${source})(?!\\w)`, flags) : pattern;
+	} catch {
+		return null;
+	}
 }

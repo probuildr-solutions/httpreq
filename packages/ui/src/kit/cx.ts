@@ -5,4 +5,4 @@
 
 /** Joins class names, skipping anything falsy, so conditional styling reads as one expression. */
 export const cx = (...parts: Array<string | false | null | undefined>): string =>
-    parts.filter(Boolean).join(' ');
+	parts.filter(Boolean).join(' ');

@@ -14,42 +14,42 @@ import { Z_LAYERS } from './zLayers';
  * than relying on which portal happens to be later in the DOM.
  */
 export function ConfirmDialog() {
-    const request = useConfirmStore((state) => state.request);
-    return (
-        <AppModal
-            opened={!!request}
-            onClose={() => settleConfirm('cancel')}
-            title={request?.title}
-            size="sm"
-            zIndex={Z_LAYERS.confirm}
-            centered
-            footer={
-                request && (
-                    <>
-                        <Button variant="default" onClick={() => settleConfirm('cancel')}>
-                            Cancel
-                        </Button>
-                        {request.alternateLabel && (
-                            <Button
-                                variant="default"
-                                color="red"
-                                onClick={() => settleConfirm('alternate')}
-                            >
-                                {request.alternateLabel}
-                            </Button>
-                        )}
-                        <Button
-                            color={request.danger ? 'red' : undefined}
-                            onClick={() => settleConfirm('confirm')}
-                            data-autofocus
-                        >
-                            {request.confirmLabel}
-                        </Button>
-                    </>
-                )
-            }
-        >
-            {request && <Text size="sm">{request.message}</Text>}
-        </AppModal>
-    );
+	const request = useConfirmStore((state) => state.request);
+	return (
+		<AppModal
+			opened={!!request}
+			onClose={() => settleConfirm('cancel')}
+			title={request?.title}
+			size="sm"
+			zIndex={Z_LAYERS.confirm}
+			centered
+			footer={
+				request && (
+					<>
+						<Button variant="default" onClick={() => settleConfirm('cancel')}>
+							Cancel
+						</Button>
+						{request.alternateLabel && (
+							<Button
+								variant="default"
+								color="red"
+								onClick={() => settleConfirm('alternate')}
+							>
+								{request.alternateLabel}
+							</Button>
+						)}
+						<Button
+							color={request.danger ? 'red' : undefined}
+							onClick={() => settleConfirm('confirm')}
+							data-autofocus
+						>
+							{request.confirmLabel}
+						</Button>
+					</>
+				)
+			}
+		>
+			{request && <Text size="sm">{request.message}</Text>}
+		</AppModal>
+	);
 }

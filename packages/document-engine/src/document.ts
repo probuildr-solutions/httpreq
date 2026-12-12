@@ -11,17 +11,17 @@ import { DbError, STUDIO_BUDGETS } from '@httpreq/db-core';
  * document.
  */
 export const parseDocument = (
-    bytes: Uint8Array,
-    maxBytes: number = STUDIO_BUDGETS.maxSingleItemBytes,
+	bytes: Uint8Array,
+	maxBytes: number = STUDIO_BUDGETS.maxSingleItemBytes,
 ): unknown => {
-    if (bytes.length > maxBytes) {
-        throw new DbError('LIMIT_EXCEEDED', 'That document is too large to open as a whole.');
-    }
-    try {
-        return JSON.parse(new TextDecoder('utf-8', { ignoreBOM: false }).decode(bytes));
-    } catch {
-        throw new DbError('INVALID_REQUEST', 'This document is not valid JSON.');
-    }
+	if (bytes.length > maxBytes) {
+		throw new DbError('LIMIT_EXCEEDED', 'That document is too large to open as a whole.');
+	}
+	try {
+		return JSON.parse(new TextDecoder('utf-8', { ignoreBOM: false }).decode(bytes));
+	} catch {
+		throw new DbError('INVALID_REQUEST', 'This document is not valid JSON.');
+	}
 };
 
 /**
@@ -29,6 +29,6 @@ export const parseDocument = (
  * of documents, where only the beginning of each is shown.
  */
 export const previewText = (text: string, maxChars = 160): string => {
-    const flat = text.replace(/\s+/g, ' ').trim();
-    return flat.length > maxChars ? `${flat.slice(0, maxChars)}…` : flat;
+	const flat = text.replace(/\s+/g, ' ').trim();
+	return flat.length > maxChars ? `${flat.slice(0, maxChars)}…` : flat;
 };

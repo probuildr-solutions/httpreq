@@ -12,59 +12,59 @@ import type { ExplorerRow } from '../db/explorerRows';
  * function call instead of a piece of state threaded through every row.
  */
 export type AdminDialog =
-    | {
-          kind: 'statements';
-          title: string;
-          description?: string;
-          statements: string[];
-          /** Shown instead of the statements when they hold a secret. */
-          display?: string[];
-          profileId: string;
-          confirmLabel?: string;
-          danger?: boolean;
-          /** Runs after the statements succeeded (the explorer is refreshed first). */
-          onDone?: () => void;
-      }
-    | { kind: 'routine'; row: ExplorerRow }
-    | { kind: 'createDatabase'; profileId: string }
-    | {
-          kind: 'databaseOps';
-          profileId: string;
-          /** A database (MySQL, PostgreSQL) or a schema (PostgreSQL). */
-          target: { kind: 'database' | 'schema'; database?: string; schema?: string };
-      }
-    | {
-          kind: 'export';
-          profileId: string;
-          source:
-              | { kind: 'table'; database?: string; schema?: string; name: string }
-              | { kind: 'query'; text: string; label?: string };
-      }
-    | {
-          kind: 'import';
-          profileId: string | null;
-          target?: { database?: string; schema?: string; name: string };
-          /** A file already chosen (from the Open file dialog). */
-          file?: { token: string; name: string; size: number };
-      }
-    | {
-          kind: 'script';
-          profileId: string | null;
-          file: { token: string; name: string; size: number };
-      }
-    | {
-          kind: 'prompt';
-          title: string;
-          label: string;
-          initial?: string;
-          confirmLabel?: string;
-          /** An error message for a value that cannot be used, or null. */
-          validate?: (value: string) => string | null;
-          onSubmit: (value: string) => void;
-      };
+	| {
+			kind: 'statements';
+			title: string;
+			description?: string;
+			statements: string[];
+			/** Shown instead of the statements when they hold a secret. */
+			display?: string[];
+			profileId: string;
+			confirmLabel?: string;
+			danger?: boolean;
+			/** Runs after the statements succeeded (the explorer is refreshed first). */
+			onDone?: () => void;
+	  }
+	| { kind: 'routine'; row: ExplorerRow }
+	| { kind: 'createDatabase'; profileId: string }
+	| {
+			kind: 'databaseOps';
+			profileId: string;
+			/** A database (MySQL, PostgreSQL) or a schema (PostgreSQL). */
+			target: { kind: 'database' | 'schema'; database?: string; schema?: string };
+	  }
+	| {
+			kind: 'export';
+			profileId: string;
+			source:
+				| { kind: 'table'; database?: string; schema?: string; name: string }
+				| { kind: 'query'; text: string; label?: string };
+	  }
+	| {
+			kind: 'import';
+			profileId: string | null;
+			target?: { database?: string; schema?: string; name: string };
+			/** A file already chosen (from the Open file dialog). */
+			file?: { token: string; name: string; size: number };
+	  }
+	| {
+			kind: 'script';
+			profileId: string | null;
+			file: { token: string; name: string; size: number };
+	  }
+	| {
+			kind: 'prompt';
+			title: string;
+			label: string;
+			initial?: string;
+			confirmLabel?: string;
+			/** An error message for a value that cannot be used, or null. */
+			validate?: (value: string) => string | null;
+			onSubmit: (value: string) => void;
+	  };
 
 interface State {
-    dialog: AdminDialog | null;
+	dialog: AdminDialog | null;
 }
 
 export const useAdminDialog = create<State>(() => ({ dialog: null }));

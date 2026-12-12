@@ -18,19 +18,19 @@ const KEY_SCAN_DELAY_MS = 400;
  * React state, so the app root keeps the catalog current and they read it when asked.
  */
 export function useEditorCatalog(
-    resolver: VariableResolver,
-    requests: readonly HttpRequest[],
+	resolver: VariableResolver,
+	requests: readonly HttpRequest[],
 ): void {
-    useEffect(() => {
-        editorCatalog.setVariables(resolver);
-        return () => editorCatalog.setVariables(null);
-    }, [resolver]);
+	useEffect(() => {
+		editorCatalog.setVariables(resolver);
+		return () => editorCatalog.setVariables(null);
+	}, [resolver]);
 
-    useEffect(() => {
-        const timer = setTimeout(
-            () => editorCatalog.setJsonKeys(collectJsonKeys(requests)),
-            KEY_SCAN_DELAY_MS,
-        );
-        return () => clearTimeout(timer);
-    }, [requests]);
+	useEffect(() => {
+		const timer = setTimeout(
+			() => editorCatalog.setJsonKeys(collectJsonKeys(requests)),
+			KEY_SCAN_DELAY_MS,
+		);
+		return () => clearTimeout(timer);
+	}, [requests]);
 }

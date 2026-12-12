@@ -21,24 +21,24 @@ const listeners = new Set<Listener>();
 const notify = () => listeners.forEach((listener) => listener());
 
 export const editorCatalog = {
-    variables: (): VariableResolver | null => resolver,
-    jsonKeys: (): readonly string[] => jsonKeys,
+	variables: (): VariableResolver | null => resolver,
+	jsonKeys: (): readonly string[] => jsonKeys,
 
-    setVariables(next: VariableResolver | null): void {
-        if (next === resolver) return;
-        resolver = next;
-        notify();
-    },
+	setVariables(next: VariableResolver | null): void {
+		if (next === resolver) return;
+		resolver = next;
+		notify();
+	},
 
-    setJsonKeys(next: readonly string[]): void {
-        if (next === jsonKeys) return;
-        jsonKeys = next;
-        notify();
-    },
+	setJsonKeys(next: readonly string[]): void {
+		if (next === jsonKeys) return;
+		jsonKeys = next;
+		notify();
+	},
 
-    /** Called when the catalog changes, e.g. to redraw variable highlighting. Returns the unsubscribe. */
-    subscribe(listener: Listener): () => void {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-    },
+	/** Called when the catalog changes, e.g. to redraw variable highlighting. Returns the unsubscribe. */
+	subscribe(listener: Listener): () => void {
+		listeners.add(listener);
+		return () => listeners.delete(listener);
+	},
 };

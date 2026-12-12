@@ -20,43 +20,43 @@ import { useDbStudio } from './useDbStudio';
  * keep running underneath.
  */
 export function StudioWorkspace() {
-    const api = useDbStudio();
-    const active = useStudioStore(activeTab);
-    const opening = useStudioStore((state) => state.opening);
-    const activeId = useStudioStore((state) => state.activeId);
-    const queries = useQueries((state) => state.tabs);
-    const activeQuery = activeId && isQueryTabId(activeId) ? queries[activeId] : undefined;
+	const api = useDbStudio();
+	const active = useStudioStore(activeTab);
+	const opening = useStudioStore((state) => state.opening);
+	const activeId = useStudioStore((state) => state.activeId);
+	const queries = useQueries((state) => state.tabs);
+	const activeQuery = activeId && isQueryTabId(activeId) ? queries[activeId] : undefined;
 
-    return (
-        <div
-            className="hr-db-studio flex min-h-0 min-w-0 flex-1 flex-col"
-            data-testid="studio-workspace"
-        >
-            <TabStrip />
+	return (
+		<div
+			className="hr-db-studio flex min-h-0 min-w-0 flex-1 flex-col"
+			data-testid="studio-workspace"
+		>
+			<TabStrip />
 
-            {activeQuery ? (
-                <QueryTab key={activeQuery.id} id={activeQuery.id} />
-            ) : activeId && isAdminTabId(activeId) ? (
-                <AdminTabView key={activeId} id={activeId} />
-            ) : active ? (
-                <FileEditorTab key={active.id} tab={active} />
-            ) : (
-                <div className="grid flex-1 place-items-center p-8 text-center">
-                    <div>
-                        <Text size="sm" className="mb-3 text-dimmed">
-                            Open a file to start.
-                        </Text>
-                        <Button
-                            size="xs"
-                            variant="light"
-                            onClick={() => void api.openFile()}
-                            loading={opening}
-                        >
-                            Open file…
-                        </Button>
-                    </div>
-                </div>
-            )}
-        </div>
-    );
+			{activeQuery ? (
+				<QueryTab key={activeQuery.id} id={activeQuery.id} />
+			) : activeId && isAdminTabId(activeId) ? (
+				<AdminTabView key={activeId} id={activeId} />
+			) : active ? (
+				<FileEditorTab key={active.id} tab={active} />
+			) : (
+				<div className="grid flex-1 place-items-center p-8 text-center">
+					<div>
+						<Text size="sm" className="mb-3 text-dimmed">
+							Open a file to start.
+						</Text>
+						<Button
+							size="xs"
+							variant="light"
+							onClick={() => void api.openFile()}
+							loading={opening}
+						>
+							Open file…
+						</Button>
+					</div>
+				</div>
+			)}
+		</div>
+	);
 }

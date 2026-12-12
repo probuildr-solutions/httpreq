@@ -4,126 +4,126 @@
   SPDX-License-Identifier: GPL-3.0-only
 -->
 <html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="color-scheme" content="dark light" />
-        <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-        <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-        <title>HttpReq</title>
-        <style>
-            /* The loader shown before the app starts; LoadingScreen.tsx takes over from it. */
-            .splash {
-                --bg: #ffffff;
-                --fg: #1f1f1f;
-                --track: #e2e2e2;
-                position: fixed;
-                inset: 0;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                justify-content: center;
-                gap: 20px;
-                background: var(--bg);
-                color: var(--fg);
-                font:
-                    600 14px 'Segoe UI',
-                    system-ui,
-                    sans-serif;
-            }
-            @media (prefers-color-scheme: dark) {
-                .splash {
-                    --bg: #1f1f1f;
-                    --fg: #d4d4d4;
-                    --track: #3a3a3a;
-                }
-            }
-            /* The saved theme wins as soon as the entry script has applied it. */
-            :root[data-theme='light'] .splash {
-                --bg: #ffffff;
-                --fg: #1f1f1f;
-                --track: #e2e2e2;
-            }
-            :root[data-theme='dark'] .splash {
-                --bg: #1f1f1f;
-                --fg: #d4d4d4;
-                --track: #3a3a3a;
-            }
-            body {
-                margin: 0;
-            }
-            .splash-text {
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                gap: 4px;
-            }
-            .splash-text small {
-                font-weight: 400;
-                font-size: 12px;
-                opacity: 0.65;
-            }
-            .splash-mark {
-                position: relative;
-                display: grid;
-                place-items: center;
-                width: 96px;
-                height: 96px;
-            }
-            .splash-mark::before {
-                content: '';
-                position: absolute;
-                inset: 0;
-                border: 2px solid var(--track);
-                border-top-color: var(--fg);
-                border-radius: 50%;
-                animation: splash-turn 0.8s linear infinite;
-            }
-            @keyframes splash-turn {
-                to {
-                    transform: rotate(360deg);
-                }
-            }
-            @media (prefers-reduced-motion: reduce) {
-                .splash-mark::before {
-                    animation: none;
-                }
-            }
-        </style>
-    </head>
-    <body>
-        <div id="root">
-            <div class="splash" role="status">
-                <div class="splash-mark">
-                    <svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true">
-                        <defs>
-                            <linearGradient id="splash-tile" x1="0" y1="0" x2="1" y2="1">
-                                <stop offset="0" stop-color="#3a3a3a" />
-                                <stop offset="1" stop-color="#1a1a1a" />
-                            </linearGradient>
-                        </defs>
-                        <rect width="24" height="24" rx="5.5" fill="url(#splash-tile)" />
-                        <g
-                            transform="translate(12 12) scale(0.78) translate(-12 -12)"
-                            fill="none"
-                            stroke="#fff"
-                            stroke-width="2.3"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
-                            <path d="M4 13h5" />
-                            <path d="M12 16v-8h3a2 2 0 0 1 2 2v1a2 2 0 0 1 -2 2h-3" />
-                            <path d="M20 8v8" />
-                            <path d="M9 16v-5.5a2.5 2.5 0 0 0 -5 0v5.5" />
-                        </g>
-                    </svg>
-                </div>
-                <div class="splash-text">
-                    <span>HttpReq</span>
-                    <small>Loading workspace…</small>
-                </div>
-            </div>
-        </div>
-        <script type="module" src="/src/main.tsx"></script>
-    </body>
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="color-scheme" content="dark light" />
+		<link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+		<link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+		<title>HttpReq</title>
+		<style>
+			/* The loader shown before the app starts; LoadingScreen.tsx takes over from it. */
+			.splash {
+				--bg: #ffffff;
+				--fg: #1f1f1f;
+				--track: #e2e2e2;
+				position: fixed;
+				inset: 0;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 20px;
+				background: var(--bg);
+				color: var(--fg);
+				font:
+					600 14px 'Segoe UI',
+					system-ui,
+					sans-serif;
+			}
+			@media (prefers-color-scheme: dark) {
+				.splash {
+					--bg: #1f1f1f;
+					--fg: #d4d4d4;
+					--track: #3a3a3a;
+				}
+			}
+			/* The saved theme wins as soon as the entry script has applied it. */
+			:root[data-theme='light'] .splash {
+				--bg: #ffffff;
+				--fg: #1f1f1f;
+				--track: #e2e2e2;
+			}
+			:root[data-theme='dark'] .splash {
+				--bg: #1f1f1f;
+				--fg: #d4d4d4;
+				--track: #3a3a3a;
+			}
+			body {
+				margin: 0;
+			}
+			.splash-text {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 4px;
+			}
+			.splash-text small {
+				font-weight: 400;
+				font-size: 12px;
+				opacity: 0.65;
+			}
+			.splash-mark {
+				position: relative;
+				display: grid;
+				place-items: center;
+				width: 96px;
+				height: 96px;
+			}
+			.splash-mark::before {
+				content: '';
+				position: absolute;
+				inset: 0;
+				border: 2px solid var(--track);
+				border-top-color: var(--fg);
+				border-radius: 50%;
+				animation: splash-turn 0.8s linear infinite;
+			}
+			@keyframes splash-turn {
+				to {
+					transform: rotate(360deg);
+				}
+			}
+			@media (prefers-reduced-motion: reduce) {
+				.splash-mark::before {
+					animation: none;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div id="root">
+			<div class="splash" role="status">
+				<div class="splash-mark">
+					<svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true">
+						<defs>
+							<linearGradient id="splash-tile" x1="0" y1="0" x2="1" y2="1">
+								<stop offset="0" stop-color="#3a3a3a" />
+								<stop offset="1" stop-color="#1a1a1a" />
+							</linearGradient>
+						</defs>
+						<rect width="24" height="24" rx="5.5" fill="url(#splash-tile)" />
+						<g
+							transform="translate(12 12) scale(0.78) translate(-12 -12)"
+							fill="none"
+							stroke="#fff"
+							stroke-width="2.3"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
+							<path d="M4 13h5" />
+							<path d="M12 16v-8h3a2 2 0 0 1 2 2v1a2 2 0 0 1 -2 2h-3" />
+							<path d="M20 8v8" />
+							<path d="M9 16v-5.5a2.5 2.5 0 0 0 -5 0v5.5" />
+						</g>
+					</svg>
+				</div>
+				<div class="splash-text">
+					<span>HttpReq</span>
+					<small>Loading workspace…</small>
+				</div>
+			</div>
+		</div>
+		<script type="module" src="/src/main.tsx"></script>
+	</body>
 </html>

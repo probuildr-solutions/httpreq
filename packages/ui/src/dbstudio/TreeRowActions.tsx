@@ -21,14 +21,14 @@ export const TREE_ROW_HEIGHT = 'h-7';
  * opened from it is open or while it has keyboard focus.
  */
 export function TreeRowActions({ children }: { children: ReactNode }) {
-    return (
-        <span
-            data-tree-actions
-            className="mr-0.5 flex size-6 flex-none items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100"
-        >
-            {children}
-        </span>
-    );
+	return (
+		<span
+			data-tree-actions
+			className="mr-0.5 flex size-6 flex-none items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100"
+		>
+			{children}
+		</span>
+	);
 }
 
 /**
@@ -36,22 +36,22 @@ export function TreeRowActions({ children }: { children: ReactNode }) {
  * receives the menu's ref and props, so it forwards both.
  */
 export function TreeRowMenuButton({
-    ref,
-    className,
-    ...props
+	ref,
+	className,
+	...props
 }: ComponentPropsWithoutRef<'button'> & { ref?: Ref<HTMLButtonElement> }) {
-    return (
-        <button
-            ref={ref}
-            type="button"
-            {...props}
-            className={cx(
-                'grid size-6 place-items-center rounded-sm border-0 bg-transparent p-0 text-dimmed',
-                'hover:bg-chrome-hover hover:text-fg aria-expanded:bg-chrome-hover aria-expanded:text-fg',
-                className,
-            )}
-        >
-            <IconDots size={14} aria-hidden />
-        </button>
-    );
+	return (
+		<button
+			ref={ref}
+			type="button"
+			{...props}
+			className={cx(
+				'grid size-6 place-items-center rounded-sm border-0 bg-transparent p-0 text-dimmed',
+				'hover:bg-chrome-hover hover:text-fg aria-expanded:bg-chrome-hover aria-expanded:text-fg',
+				className,
+			)}
+		>
+			<IconDots size={14} aria-hidden />
+		</button>
+	);
 }

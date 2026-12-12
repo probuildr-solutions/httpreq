@@ -8,12 +8,12 @@
 @import '../../../packages/ui/src/tailwind.css';
 
 @layer base {
-    html,
-    body,
-    #root {
-        width: 100%;
-        height: 100%;
-        margin: 0;
-        overflow: hidden;
-    }
+	html,
+	body,
+	#root {
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		overflow: hidden;
+	}
 }

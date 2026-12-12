@@ -25,56 +25,56 @@ import { TriggerEditor } from './forms/TriggerEditor';
 
 /** Renders an admin tab: for a table, the table's tabs above whichever section is shown. */
 export function AdminTabView({ id }: { id: string }) {
-    const kind = useAdmin((state) => state.tabs[id]?.kind);
-    const aboutTable = useAdmin(
-        (state) => !!state.tabs[id]?.name && TABLE_SECTIONS.includes(state.tabs[id]!.kind),
-    );
-    if (!aboutTable) return <Section id={id} kind={kind} />;
-    return (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <TableNav id={id} />
-            <Section id={id} kind={kind} />
-        </div>
-    );
+	const kind = useAdmin((state) => state.tabs[id]?.kind);
+	const aboutTable = useAdmin(
+		(state) => !!state.tabs[id]?.name && TABLE_SECTIONS.includes(state.tabs[id]!.kind),
+	);
+	if (!aboutTable) return <Section id={id} kind={kind} />;
+	return (
+		<div className="flex min-h-0 min-w-0 flex-1 flex-col">
+			<TableNav id={id} />
+			<Section id={id} kind={kind} />
+		</div>
+	);
 }
 
 function Section({ id, kind }: { id: string; kind: AdminKind | undefined }) {
-    switch (kind) {
-        case 'table':
-            return <TableBrowser id={id} />;
-        case 'sql':
-            return <EmbeddedSql id={id} />;
-        case 'structure':
-            return <TableStructure id={id} />;
-        case 'privileges':
-            return <PrivilegesView id={id} />;
-        case 'design':
-            return <TableDesigner id={id} />;
-        case 'er':
-            return <ErDiagram id={id} />;
-        case 'documents':
-            return <DocumentEditor id={id} />;
-        case 'indexes':
-            return <IndexManager id={id} />;
-        case 'triggers':
-            return <TriggerManager id={id} />;
-        case 'server':
-            return <ServerAdmin id={id} />;
-        case 'database':
-            return <DatabaseView id={id} />;
-        case 'operations':
-            return <TableOperations id={id} />;
-        case 'trigger-editor':
-            return <TriggerEditor id={id} />;
-        case 'procedure-editor':
-            return <RoutineEditor id={id} kind="procedure" />;
-        case 'function-editor':
-            return <RoutineEditor id={id} kind="function" />;
-        case 'event-editor':
-            return <EventEditor id={id} />;
-        case 'collection-designer':
-            return <CollectionDesigner id={id} />;
-        default:
-            return null;
-    }
+	switch (kind) {
+		case 'table':
+			return <TableBrowser id={id} />;
+		case 'sql':
+			return <EmbeddedSql id={id} />;
+		case 'structure':
+			return <TableStructure id={id} />;
+		case 'privileges':
+			return <PrivilegesView id={id} />;
+		case 'design':
+			return <TableDesigner id={id} />;
+		case 'er':
+			return <ErDiagram id={id} />;
+		case 'documents':
+			return <DocumentEditor id={id} />;
+		case 'indexes':
+			return <IndexManager id={id} />;
+		case 'triggers':
+			return <TriggerManager id={id} />;
+		case 'server':
+			return <ServerAdmin id={id} />;
+		case 'database':
+			return <DatabaseView id={id} />;
+		case 'operations':
+			return <TableOperations id={id} />;
+		case 'trigger-editor':
+			return <TriggerEditor id={id} />;
+		case 'procedure-editor':
+			return <RoutineEditor id={id} kind="procedure" />;
+		case 'function-editor':
+			return <RoutineEditor id={id} kind="function" />;
+		case 'event-editor':
+			return <EventEditor id={id} />;
+		case 'collection-designer':
+			return <CollectionDesigner id={id} />;
+		default:
+			return null;
+	}
 }

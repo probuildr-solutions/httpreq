@@ -10,36 +10,36 @@ export const WORKER_PROTOCOL_VERSION = 1;
 
 /** Supervisor → worker. */
 export type ToWorker =
-    { t: 'req'; id: number; op: string; payload: unknown } | { t: 'cancel'; id: number };
+	{ t: 'req'; id: number; op: string; payload: unknown } | { t: 'cancel'; id: number };
 
 /** Worker → supervisor. */
 export type FromWorker =
-    | { t: 'ready'; version: number }
-    | { t: 'res'; id: number; ok: true; value: unknown }
-    | { t: 'res'; id: number; ok: false; error: DbErrorInfo }
-    | { t: 'evt'; topic: string; payload: unknown };
+	| { t: 'ready'; version: number }
+	| { t: 'res'; id: number; ok: true; value: unknown }
+	| { t: 'res'; id: number; ok: false; error: DbErrorInfo }
+	| { t: 'evt'; topic: string; payload: unknown };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
-    !!value && typeof value === 'object';
+	!!value && typeof value === 'object';
 
 export const isToWorker = (value: unknown): value is ToWorker => {
-    if (!isRecord(value) || typeof value.id !== 'number') return false;
-    if (value.t === 'cancel') return true;
-    return value.t === 'req' && typeof value.op === 'string';
+	if (!isRecord(value) || typeof value.id !== 'number') return false;
+	if (value.t === 'cancel') return true;
+	return value.t === 'req' && typeof value.op === 'string';
 };
 
 export const isFromWorker = (value: unknown): value is FromWorker => {
-    if (!isRecord(value)) return false;
-    switch (value.t) {
-        case 'ready':
-            return typeof value.version === 'number';
-        case 'res':
-            return typeof value.id === 'number' && typeof value.ok === 'boolean';
-        case 'evt':
-            return typeof value.topic === 'string';
-        default:
-            return false;
-    }
+	if (!isRecord(value)) return false;
+	switch (value.t) {
+		case 'ready':
+			return typeof value.version === 'number';
+		case 'res':
+			return typeof value.id === 'number' && typeof value.ok === 'boolean';
+		case 'evt':
+			return typeof value.topic === 'string';
+		default:
+			return false;
+	}
 };
 
 /**
@@ -48,11 +48,11 @@ export const isFromWorker = (value: unknown): value is FromWorker => {
  * the transport be swapped without touching it.
  */
 export interface WorkerTransport {
-    postMessage(message: unknown): void;
-    onMessage(listener: (message: unknown) => void): void;
-    /** Fires once when the process ends for any reason. */
-    onExit(listener: (code: number | null) => void): void;
-    kill(): void;
+	postMessage(message: unknown): void;
+	onMessage(listener: (message: unknown) => void): void;
+	/** Fires once when the process ends for any reason. */
+	onExit(listener: (code: number | null) => void): void;
+	kill(): void;
 }
 
 export type TransportFactory = () => WorkerTransport;

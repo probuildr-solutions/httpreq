@@ -17,38 +17,38 @@ import type { SshSessionState } from '../connections';
 export type SshConnectionPhase = 'disconnected' | 'connecting' | 'connected' | 'disconnecting';
 
 export interface SshProfileConnection {
-    phase: SshConnectionPhase;
-    /** Sessions of the profile in `connected` or `connecting`: what Stop has to end. */
-    activeSessionIds: string[];
-    /** Why the most recent attempt failed; only while the profile is back to `disconnected`. */
-    error: SshErrorInfo | null;
+	phase: SshConnectionPhase;
+	/** Sessions of the profile in `connected` or `connecting`: what Stop has to end. */
+	activeSessionIds: string[];
+	/** Why the most recent attempt failed; only while the profile is back to `disconnected`. */
+	error: SshErrorInfo | null;
 }
 
 /** An operation is in flight, so Play and Stop must not accept another click. */
 export const isSshBusy = (phase: SshConnectionPhase) =>
-    phase === 'connecting' || phase === 'disconnecting';
+	phase === 'connecting' || phase === 'disconnecting';
 
 export const sshProfileConnection = (
-    sessions: Record<string, SshSessionState | undefined>,
-    profileId: string,
+	sessions: Record<string, SshSessionState | undefined>,
+	profileId: string,
 ): SshProfileConnection => {
-    const own = Object.values(sessions).filter(
-        (session): session is SshSessionState => session?.profileId === profileId,
-    );
-    const has = (status: SshSessionState['status']) => own.some((s) => s.status === status);
-    const phase: SshConnectionPhase = has('disconnecting')
-        ? 'disconnecting'
-        : has('connecting')
-          ? 'connecting'
-          : has('connected')
-            ? 'connected'
-            : 'disconnected';
-    const failed = own.find((session) => session.status === 'error');
-    return {
-        phase,
-        activeSessionIds: own
-            .filter((s) => s.status === 'connected' || s.status === 'connecting')
-            .map((s) => s.sessionId),
-        error: phase === 'disconnected' ? (failed?.error ?? null) : null,
-    };
+	const own = Object.values(sessions).filter(
+		(session): session is SshSessionState => session?.profileId === profileId,
+	);
+	const has = (status: SshSessionState['status']) => own.some((s) => s.status === status);
+	const phase: SshConnectionPhase = has('disconnecting')
+		? 'disconnecting'
+		: has('connecting')
+			? 'connecting'
+			: has('connected')
+				? 'connected'
+				: 'disconnected';
+	const failed = own.find((session) => session.status === 'error');
+	return {
+		phase,
+		activeSessionIds: own
+			.filter((s) => s.status === 'connected' || s.status === 'connecting')
+			.map((s) => s.sessionId),
+		error: phase === 'disconnected' ? (failed?.error ?? null) : null,
+	};
 };

@@ -26,36 +26,36 @@ const ARCH_NAMES = { 0: 'i386', 1: 'x86_64', 3: 'arm64' };
 const OPTIONAL_NATIVE_MODULES = ['ssh2', 'cpu-features'];
 
 const nodeFiles = (directory) => {
-    const found = [];
-    for (const entry of readdirSync(directory, { withFileTypes: true })) {
-        const path = join(directory, entry.name);
-        if (entry.isDirectory()) found.push(...nodeFiles(path));
-        else if (entry.name.endsWith('.node')) found.push(path);
-    }
-    return found;
+	const found = [];
+	for (const entry of readdirSync(directory, { withFileTypes: true })) {
+		const path = join(directory, entry.name);
+		if (entry.isDirectory()) found.push(...nodeFiles(path));
+		else if (entry.name.endsWith('.node')) found.push(path);
+	}
+	return found;
 };
 
 /** @param {{ electronPlatformName: string, arch: number, appOutDir: string, packager: { appInfo: { productFilename: string } } }} context */
 async function afterPack(context) {
-    if (context.electronPlatformName !== 'darwin') return;
-    const wanted = ARCH_NAMES[context.arch];
-    if (!wanted) return; // universal builds carry both architectures by design
-    const appPath = join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`);
-    const unpacked = join(appPath, 'Contents', 'Resources', 'app.asar.unpacked', 'node_modules');
-    for (const name of OPTIONAL_NATIVE_MODULES) {
-        const directory = join(unpacked, name);
-        if (!existsSync(directory)) continue;
-        for (const file of nodeFiles(directory)) {
-            const result = spawnSync('lipo', ['-archs', file], { encoding: 'utf8' });
-            if (result.status !== 0) continue; // not a Mach-O file, or lipo is unavailable
-            if (result.stdout.trim().split(/\s+/).includes(wanted)) continue;
-            console.warn(
-                `  • removing ${name} native module built for ${result.stdout.trim()}, not ${wanted}: ` +
-                    `${file.slice(directory.length + 1)} (the pure JavaScript fallback is used)`,
-            );
-            rmSync(file, { force: true });
-        }
-    }
+	if (context.electronPlatformName !== 'darwin') return;
+	const wanted = ARCH_NAMES[context.arch];
+	if (!wanted) return; // universal builds carry both architectures by design
+	const appPath = join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`);
+	const unpacked = join(appPath, 'Contents', 'Resources', 'app.asar.unpacked', 'node_modules');
+	for (const name of OPTIONAL_NATIVE_MODULES) {
+		const directory = join(unpacked, name);
+		if (!existsSync(directory)) continue;
+		for (const file of nodeFiles(directory)) {
+			const result = spawnSync('lipo', ['-archs', file], { encoding: 'utf8' });
+			if (result.status !== 0) continue; // not a Mach-O file, or lipo is unavailable
+			if (result.stdout.trim().split(/\s+/).includes(wanted)) continue;
+			console.warn(
+				`  • removing ${name} native module built for ${result.stdout.trim()}, not ${wanted}: ` +
+					`${file.slice(directory.length + 1)} (the pure JavaScript fallback is used)`,
+			);
+			rmSync(file, { force: true });
+		}
+	}
 }
 
 module.exports = { default: afterPack };

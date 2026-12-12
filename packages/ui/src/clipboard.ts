@@ -9,17 +9,17 @@ const desktopBridge = () => (globalThis as { httpreq?: HttpReqBridge }).httpreq?
 
 /** The legacy path for browsers without the async Clipboard API (or in an insecure context). */
 const copyWithSelection = (text: string) => {
-    const field = document.createElement('textarea');
-    field.value = text;
-    field.setAttribute('readonly', '');
-    field.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0';
-    document.body.append(field);
-    field.select();
-    try {
-        if (!document.execCommand('copy')) throw new Error('The browser refused to copy.');
-    } finally {
-        field.remove();
-    }
+	const field = document.createElement('textarea');
+	field.value = text;
+	field.setAttribute('readonly', '');
+	field.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0';
+	document.body.append(field);
+	field.select();
+	try {
+		if (!document.execCommand('copy')) throw new Error('The browser refused to copy.');
+	} finally {
+		field.remove();
+	}
 };
 
 /**
@@ -29,20 +29,20 @@ const copyWithSelection = (text: string) => {
  * selection copy. Rejects with a readable message when nothing worked.
  */
 export const copyText = async (text: string): Promise<void> => {
-    const desktop = desktopBridge();
-    if (desktop) return desktop.writeClipboardText(text);
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        try {
-            return await navigator.clipboard.writeText(text);
-        } catch {
-            // Falls through to the selection copy.
-        }
-    }
-    copyWithSelection(text);
+	const desktop = desktopBridge();
+	if (desktop) return desktop.writeClipboardText(text);
+	if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+		try {
+			return await navigator.clipboard.writeText(text);
+		} catch {
+			// Falls through to the selection copy.
+		}
+	}
+	copyWithSelection(text);
 };
 
 /** Reads clipboard text, for pasting into the terminal. */
 export const readClipboardText = async (): Promise<string> => {
-    const desktop = desktopBridge();
-    return desktop ? desktop.readClipboardText() : navigator.clipboard.readText();
+	const desktop = desktopBridge();
+	return desktop ? desktop.readClipboardText() : navigator.clipboard.readText();
 };

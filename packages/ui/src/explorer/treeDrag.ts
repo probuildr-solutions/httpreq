@@ -28,14 +28,14 @@ export const draggedTreeNode = () => current;
  * drag stays cheap.
  */
 export const startTreeDrag = (id: string) => {
-    current = id;
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => useTreeDrag.setState({ id }));
+	current = id;
+	cancelAnimationFrame(frame);
+	frame = requestAnimationFrame(() => useTreeDrag.setState({ id }));
 };
 
 /** Clears the drag state when a drag finishes or is cancelled. */
 export const endTreeDrag = () => {
-    current = null;
-    cancelAnimationFrame(frame);
-    useTreeDrag.setState({ id: null });
+	current = null;
+	cancelAnimationFrame(frame);
+	useTreeDrag.setState({ id: null });
 };

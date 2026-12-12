@@ -14,12 +14,12 @@ export const MAX_ZOOM_LEVEL = 5;
 export const ZOOM_STEP = 0.5;
 
 export const clampZoomLevel = (level: number) =>
-    Math.min(MAX_ZOOM_LEVEL, Math.max(MIN_ZOOM_LEVEL, level));
+	Math.min(MAX_ZOOM_LEVEL, Math.max(MIN_ZOOM_LEVEL, level));
 
 export const nextZoomLevel = (current: number, direction: 'in' | 'out' | 'reset') =>
-    direction === 'reset'
-        ? 0
-        : clampZoomLevel(current + (direction === 'in' ? ZOOM_STEP : -ZOOM_STEP));
+	direction === 'reset'
+		? 0
+		: clampZoomLevel(current + (direction === 'in' ? ZOOM_STEP : -ZOOM_STEP));
 
 /** The CSS zoom for a level: each level multiplies the size by 1.2. */
 export const zoomFactor = (level: number) => 1.2 ** level;
@@ -29,12 +29,12 @@ export const zoomFactor = (level: number) => 1.2 ** level;
  * viewport units are not scaled by CSS `zoom`: full-height layouts divide by it.
  */
 export const applyWebZoom = (level: number, root: HTMLElement = document.documentElement) => {
-    const factor = zoomFactor(level);
-    if (level === 0) {
-        root.style.removeProperty('zoom');
-        root.style.removeProperty('--hr-zoom');
-    } else {
-        root.style.setProperty('zoom', String(factor));
-        root.style.setProperty('--hr-zoom', String(factor));
-    }
+	const factor = zoomFactor(level);
+	if (level === 0) {
+		root.style.removeProperty('zoom');
+		root.style.removeProperty('--hr-zoom');
+	} else {
+		root.style.setProperty('zoom', String(factor));
+		root.style.setProperty('--hr-zoom', String(factor));
+	}
 };

@@ -8,22 +8,22 @@ import { deserializeAuth, isTemplateOnly, serializeAuth } from '@httpreq/api-cli
 
 /** A literal secret is dropped; a `{{variable}}` reference is kept (the secret lives elsewhere). */
 const withoutSecretValue = <T extends { value: string; secret?: boolean }>(item: T): T =>
-    item.secret && item.value && !isTemplateOnly(item.value) ? { ...item, value: '' } : item;
+	item.secret && item.value && !isTemplateOnly(item.value) ? { ...item, value: '' } : item;
 
 export const sanitizeRequest = (request: HttpRequest): HttpRequest => ({
-    ...request,
-    auth: serializeAuth(request.auth),
-    headers: request.headers.map((item: KeyValueItem) => withoutSecretValue(item)),
-    // The MQTT TLS client key is the one literal secret outside authorization; it stays in memory.
-    ...(request.mqtt
-        ? { mqtt: { ...request.mqtt, tls: { ...request.mqtt.tls, clientKey: '' } } }
-        : {}),
+	...request,
+	auth: serializeAuth(request.auth),
+	headers: request.headers.map((item: KeyValueItem) => withoutSecretValue(item)),
+	// The MQTT TLS client key is the one literal secret outside authorization; it stays in memory.
+	...(request.mqtt
+		? { mqtt: { ...request.mqtt, tls: { ...request.mqtt.tls, clientKey: '' } } }
+		: {}),
 });
 
 export const sanitizeWebSocketRequest = (request: WebSocketRequest): WebSocketRequest => ({
-    ...request,
-    auth: serializeAuth(request.auth),
-    headers: request.headers.map((item: KeyValueItem) => withoutSecretValue(item)),
+	...request,
+	auth: serializeAuth(request.auth),
+	headers: request.headers.map((item: KeyValueItem) => withoutSecretValue(item)),
 });
 
 /**
@@ -34,15 +34,15 @@ export const sanitizeWebSocketRequest = (request: WebSocketRequest): WebSocketRe
  * opaque credential id, and the secrets those point at live in the OS credential vault.
  */
 export const sanitizeWorkspace = (workspace: Workspace): Workspace => ({
-    ...workspace,
-    collections: workspace.collections.map((item) => ({ ...item, auth: serializeAuth(item.auth) })),
-    folders: workspace.folders.map((item) => ({ ...item, auth: serializeAuth(item.auth) })),
-    requests: workspace.requests.map(sanitizeRequest),
-    websocketRequests: workspace.websocketRequests.map(sanitizeWebSocketRequest),
-    environments: workspace.environments.map((environment) => ({
-        ...environment,
-        variables: environment.variables.map(withoutSecretValue),
-    })),
+	...workspace,
+	collections: workspace.collections.map((item) => ({ ...item, auth: serializeAuth(item.auth) })),
+	folders: workspace.folders.map((item) => ({ ...item, auth: serializeAuth(item.auth) })),
+	requests: workspace.requests.map(sanitizeRequest),
+	websocketRequests: workspace.websocketRequests.map(sanitizeWebSocketRequest),
+	environments: workspace.environments.map((environment) => ({
+		...environment,
+		variables: environment.variables.map(withoutSecretValue),
+	})),
 });
 
 export { deserializeAuth };

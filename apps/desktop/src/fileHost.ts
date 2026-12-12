@@ -28,15 +28,15 @@ if (!port) throw new Error('The file host must be started as an Electron utility
 
 const cacheDirectory = process.env.HTTPREQ_INDEX_DIR;
 const host = new FileHostService({
-    indexStore: cacheDirectory ? new IndexStore(cacheDirectory) : undefined,
+	indexStore: cacheDirectory ? new IndexStore(cacheDirectory) : undefined,
 });
 
 serveWorker(
-    {
-        postMessage: (message) => port.postMessage(message),
-        onMessage: (listener) => port.on('message', (event) => listener(event.data)),
-    },
-    (op, payload, context) => host.handle(op, payload, context),
+	{
+		postMessage: (message) => port.postMessage(message),
+		onMessage: (listener) => port.on('message', (event) => listener(event.data)),
+	},
+	(op, payload, context) => host.handle(op, payload, context),
 );
 
 // A failure nobody handled leaves the process in an unknown state: exit and let the supervisor

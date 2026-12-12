@@ -13,9 +13,9 @@ export type Monaco = typeof import('monaco-editor/esm/vs/editor/editor.api');
  * new one is a new file and a line in the list in `index.ts`.
  */
 export interface EditorFeature {
-    readonly id: string;
-    /** Registers providers for the whole page. */
-    register(monaco: Monaco): IDisposable[];
-    /** Called for every model that is created; return a disposable to tidy up when it goes. */
-    attach?(monaco: Monaco, model: editor.ITextModel): IDisposable | undefined;
+	readonly id: string;
+	/** Registers providers for the whole page. */
+	register(monaco: Monaco): IDisposable[];
+	/** Called for every model that is created; return a disposable to tidy up when it goes. */
+	attach?(monaco: Monaco, model: editor.ITextModel): IDisposable | undefined;
 }

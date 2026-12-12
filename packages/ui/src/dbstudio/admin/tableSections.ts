@@ -8,13 +8,13 @@ import { useAdmin, type AdminKind, type AdminTab } from './adminStore';
 
 /** The kinds of tab that are one section of a table's screen. */
 export const TABLE_SECTIONS: readonly AdminKind[] = [
-    'table',
-    'structure',
-    'privileges',
-    'indexes',
-    'triggers',
-    'operations',
-    'sql',
+	'table',
+	'structure',
+	'privileges',
+	'indexes',
+	'triggers',
+	'operations',
+	'sql',
 ];
 
 /** Something the rows section should do as soon as it can: asked for by the Search or Insert tab. */
@@ -25,16 +25,16 @@ export type TableIntent = 'search' | 'insert';
  * when there is none.
  */
 export const showOpenTable = (
-    target: Pick<AdminTab, 'profileId' | 'database' | 'schema' | 'name'>,
+	target: Pick<AdminTab, 'profileId' | 'database' | 'schema' | 'name'>,
 ): boolean => {
-    const open = Object.values(useAdmin.getState().tabs).find(
-        (tab) =>
-            TABLE_SECTIONS.includes(tab.kind) &&
-            tab.profileId === target.profileId &&
-            (tab.database ?? '') === (target.database ?? '') &&
-            (tab.schema ?? '') === (target.schema ?? '') &&
-            tab.name === target.name,
-    );
-    if (open) useStudioStore.setState({ activeId: open.id });
-    return !!open;
+	const open = Object.values(useAdmin.getState().tabs).find(
+		(tab) =>
+			TABLE_SECTIONS.includes(tab.kind) &&
+			tab.profileId === target.profileId &&
+			(tab.database ?? '') === (target.database ?? '') &&
+			(tab.schema ?? '') === (target.schema ?? '') &&
+			tab.name === target.name,
+	);
+	if (open) useStudioStore.setState({ activeId: open.id });
+	return !!open;
 };

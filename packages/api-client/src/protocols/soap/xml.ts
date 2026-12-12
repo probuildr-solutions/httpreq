@@ -19,38 +19,38 @@ export type XmlParseResult = { ok: true; document: Document } | { ok: false; mes
  * than thrown.
  */
 export const parseXml = (text: string): XmlParseResult => {
-    if (text.length > MAX_XML_BYTES) {
-        return { ok: false, message: 'The XML document is larger than 5 MB.' };
-    }
-    if (DOCTYPE.test(text)) {
-        return { ok: false, message: 'XML with a DOCTYPE or entity declaration is not allowed.' };
-    }
-    if (typeof DOMParser === 'undefined') {
-        return { ok: false, message: 'This environment cannot parse XML.' };
-    }
-    const document = new DOMParser().parseFromString(text, 'application/xml');
-    const error = document.getElementsByTagName('parsererror')[0];
-    if (error) {
-        const message = (error.textContent ?? 'The XML is not well-formed.').trim();
-        // Browsers prefix the message with the engine's boilerplate; keep the first useful line.
-        return { ok: false, message: message.split('\n').find((line) => line.trim()) ?? message };
-    }
-    return { ok: true, document };
+	if (text.length > MAX_XML_BYTES) {
+		return { ok: false, message: 'The XML document is larger than 5 MB.' };
+	}
+	if (DOCTYPE.test(text)) {
+		return { ok: false, message: 'XML with a DOCTYPE or entity declaration is not allowed.' };
+	}
+	if (typeof DOMParser === 'undefined') {
+		return { ok: false, message: 'This environment cannot parse XML.' };
+	}
+	const document = new DOMParser().parseFromString(text, 'application/xml');
+	const error = document.getElementsByTagName('parsererror')[0];
+	if (error) {
+		const message = (error.textContent ?? 'The XML is not well-formed.').trim();
+		// Browsers prefix the message with the engine's boilerplate; keep the first useful line.
+		return { ok: false, message: message.split('\n').find((line) => line.trim()) ?? message };
+	}
+	return { ok: true, document };
 };
 
 /** Why `text` is not well-formed XML, or null when it is. `{{variables}}` are tolerated. */
 export const xmlProblem = (text: string): string | null => {
-    if (!text.trim()) return null;
-    const result = parseXml(`<r>${text.replace(/^\s*<\?xml[^>]*\?>/, '')}</r>`);
-    return result.ok ? null : result.message;
+	if (!text.trim()) return null;
+	const result = parseXml(`<r>${text.replace(/^\s*<\?xml[^>]*\?>/, '')}</r>`);
+	return result.ok ? null : result.message;
 };
 
 export const escapeXml = (text: string): string =>
-    text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+	text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Throws `INVALID_REQUEST` for text that cannot be inserted into a header value. */
 export const assertHeaderSafe = (label: string, value: string) => {
-    if (/[\r\n\0]/.test(value)) {
-        throw new AppError('INVALID_REQUEST', `${label} cannot contain line breaks.`);
-    }
+	if (/[\r\n\0]/.test(value)) {
+		throw new AppError('INVALID_REQUEST', `${label} cannot contain line breaks.`);
+	}
 };

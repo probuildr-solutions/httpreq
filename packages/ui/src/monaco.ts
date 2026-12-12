@@ -32,27 +32,27 @@ import 'monaco-editor/esm/vs/basic-languages/typescript/typescript.contribution'
 import { registerEditorIntelligence } from './editor/intelligence';
 
 (
-    globalThis as typeof globalThis & {
-        MonacoEnvironment?: { getWorker(moduleId: string, label: string): Worker };
-    }
+	globalThis as typeof globalThis & {
+		MonacoEnvironment?: { getWorker(moduleId: string, label: string): Worker };
+	}
 ).MonacoEnvironment = {
-    getWorker(_moduleId: string, label: string) {
-        return label === 'json' ? new JsonWorker() : new EditorWorker();
-    },
+	getWorker(_moduleId: string, label: string) {
+		return label === 'json' ? new JsonWorker() : new EditorWorker();
+	},
 };
 
 loader.config({ monaco });
 
 // The built-in dark theme, on the app's soft black surfaces.
 monaco.editor.defineTheme('vs-dark', {
-    base: 'vs-dark',
-    inherit: true,
-    rules: [],
-    colors: {
-        'editor.background': '#1f1f1f',
-        'editor.lineHighlightBorder': '#333333',
-        'editorWidget.background': '#1a1a1a',
-    },
+	base: 'vs-dark',
+	inherit: true,
+	rules: [],
+	colors: {
+		'editor.background': '#1f1f1f',
+		'editor.lineHighlightBorder': '#333333',
+		'editorWidget.background': '#1a1a1a',
+	},
 });
 
 // Completion, hover, validation and highlighting for variables, JSON, XML and scripts.
@@ -63,15 +63,15 @@ registerEditorIntelligence(monaco);
  * services, themes and font measurements, which is the slowest part of showing any editor.
  */
 export const warmUp = () => {
-    if (typeof document === 'undefined') return;
-    const host = document.createElement('div');
-    host.style.cssText =
-        'position:fixed;left:-10000px;top:0;width:200px;height:100px;visibility:hidden';
-    document.body.append(host);
-    try {
-        const instance = monaco.editor.create(host, { value: '{}', language: 'json' });
-        instance.dispose();
-    } finally {
-        host.remove();
-    }
+	if (typeof document === 'undefined') return;
+	const host = document.createElement('div');
+	host.style.cssText =
+		'position:fixed;left:-10000px;top:0;width:200px;height:100px;visibility:hidden';
+	document.body.append(host);
+	try {
+		const instance = monaco.editor.create(host, { value: '{}', language: 'json' });
+		instance.dispose();
+	} finally {
+		host.remove();
+	}
 };

@@ -20,7 +20,7 @@ export const SECTION_HEADING = `mt-2 border-t border-line px-2 pt-2 pb-1 ${SECTI
 
 /** A row's name: one line, truncated. */
 export const ROW_NAME =
-    'min-w-0 flex-1 truncate data-[deleted]:text-dimmed data-[deleted]:line-through';
+	'min-w-0 flex-1 truncate data-[deleted]:text-dimmed data-[deleted]:line-through';
 
 /** The verb label at the start of a request row. */
 export const METHOD_LABEL = 'w-8 flex-none text-right font-mono text-[10px] font-bold';

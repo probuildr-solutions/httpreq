@@ -24,16 +24,16 @@ const port = process.parentPort;
 if (!port) throw new Error('The database host must be started as an Electron utility process.');
 
 const host = new DbHostService({
-    providers: [mysqlProvider, postgresProvider, mongoProvider, redisProvider],
-    spoolDirectory: process.env.HTTPREQ_SPOOL_DIR,
+	providers: [mysqlProvider, postgresProvider, mongoProvider, redisProvider],
+	spoolDirectory: process.env.HTTPREQ_SPOOL_DIR,
 });
 
 serveWorker(
-    {
-        postMessage: (message) => port.postMessage(message),
-        onMessage: (listener) => port.on('message', (event) => listener(event.data)),
-    },
-    (op, payload, context) => host.handle(op, payload, context),
+	{
+		postMessage: (message) => port.postMessage(message),
+		onMessage: (listener) => port.on('message', (event) => listener(event.data)),
+	},
+	(op, payload, context) => host.handle(op, payload, context),
 );
 
 // Close connections and delete result files when the main process asks us to go away.

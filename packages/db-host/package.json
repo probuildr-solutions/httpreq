@@ -1,30 +1,30 @@
 {
-    "name": "@httpreq/db-host",
-    "version": "0.8.0",
-    "author": {
-        "name": "Yamatri Reddy",
-        "email": "yamatrireddy94@gmail.com"
-    },
-    "license": "GPL-3.0-only",
-    "type": "module",
-    "exports": {
-        ".": "./src/index.ts"
-    },
-    "dependencies": {
-        "@httpreq/db-core": "*",
-        "@httpreq/connection-manager": "*",
-        "@httpreq/query-engine": "*",
-        "@httpreq/result-engine": "*",
-        "@httpreq/file-engine": "*",
-        "@httpreq/sql-parser": "*",
-        "@httpreq/mysql-engine": "*",
-        "@httpreq/redis-engine": "*",
-        "@httpreq/mongo-engine": "*",
-        "@httpreq/postgres-engine": "*",
-        "@httpreq/transfer-engine": "*",
-        "@httpreq/db-admin": "*"
-    },
-    "devDependencies": {
-        "@httpreq/test-servers": "*"
-    }
+	"name": "@httpreq/db-host",
+	"version": "0.8.0",
+	"author": {
+		"name": "Yamatri Reddy",
+		"email": "yamatrireddy94@gmail.com"
+	},
+	"license": "GPL-3.0-only",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"dependencies": {
+		"@httpreq/db-core": "*",
+		"@httpreq/connection-manager": "*",
+		"@httpreq/query-engine": "*",
+		"@httpreq/result-engine": "*",
+		"@httpreq/file-engine": "*",
+		"@httpreq/sql-parser": "*",
+		"@httpreq/mysql-engine": "*",
+		"@httpreq/redis-engine": "*",
+		"@httpreq/mongo-engine": "*",
+		"@httpreq/postgres-engine": "*",
+		"@httpreq/transfer-engine": "*",
+		"@httpreq/db-admin": "*"
+	},
+	"devDependencies": {
+		"@httpreq/test-servers": "*"
+	}
 }

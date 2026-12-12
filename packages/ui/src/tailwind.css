@@ -17,372 +17,372 @@
 
 /* Palette and light-mode semantic tokens. `static` keeps every variable available to var(). */
 @theme static {
-    --font-sans:
-        'Segoe WPC', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Ubuntu,
-        'Helvetica Neue', Arial, sans-serif;
-    --font-mono: Consolas, Menlo, Monaco, 'Droid Sans Mono', 'Courier New', monospace;
+	--font-sans:
+		'Segoe WPC', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Ubuntu,
+		'Helvetica Neue', Arial, sans-serif;
+	--font-mono: Consolas, Menlo, Monaco, 'Droid Sans Mono', 'Courier New', monospace;
 
-    /*
+	/*
      * The single size of every one-line control: text inputs, selects and dropdown triggers,
      * password and number fields, variable-aware fields and default buttons all take this height
      * and horizontal padding, so a form never mixes two heights. Components read the tokens; a
      * screen that needs a denser or roomier form overrides them on its container.
      */
-    --control-h: 1.875rem;
-    --control-px: 0.5625rem;
+	--control-h: 1.875rem;
+	--control-px: 0.5625rem;
 
-    /* A desktop scale, a notch more compact than Tailwind's, on whole pixels where text is small. */
-    --text-2xs: 0.6875rem;
-    --text-xs: 0.75rem;
-    --text-sm: 0.8125rem;
-    --text-base: 0.875rem;
-    --text-lg: 1rem;
-    --text-xl: 1.125rem;
+	/* A desktop scale, a notch more compact than Tailwind's, on whole pixels where text is small. */
+	--text-2xs: 0.6875rem;
+	--text-xs: 0.75rem;
+	--text-sm: 0.8125rem;
+	--text-base: 0.875rem;
+	--text-lg: 1rem;
+	--text-xl: 1.125rem;
 
-    --radius-xs: 0.125rem;
-    --radius-sm: 0.25rem;
-    --radius-md: 0.5rem;
+	--radius-xs: 0.125rem;
+	--radius-sm: 0.25rem;
+	--radius-md: 0.5rem;
 
-    --color-gray-0: #f8f9fa;
-    --color-gray-1: #f1f3f5;
-    --color-gray-2: #e9ecef;
-    --color-gray-3: #dee2e6;
-    --color-gray-4: #ced4da;
-    --color-gray-5: #adb5bd;
-    --color-gray-6: #868e96;
-    --color-gray-7: #495057;
-    --color-gray-8: #343a40;
-    --color-gray-9: #212529;
+	--color-gray-0: #f8f9fa;
+	--color-gray-1: #f1f3f5;
+	--color-gray-2: #e9ecef;
+	--color-gray-3: #dee2e6;
+	--color-gray-4: #ced4da;
+	--color-gray-5: #adb5bd;
+	--color-gray-6: #868e96;
+	--color-gray-7: #495057;
+	--color-gray-8: #343a40;
+	--color-gray-9: #212529;
 
-    --color-dark-0: #d4d4d4;
-    --color-dark-1: #bdbdbd;
-    --color-dark-2: #8f8f8f;
-    --color-dark-3: #6b6b6b;
-    --color-dark-4: #3a3a3a;
-    --color-dark-5: #333333;
-    --color-dark-6: #2a2a2a;
-    --color-dark-7: #1f1f1f;
-    --color-dark-8: #1a1a1a;
-    --color-dark-9: #181818;
+	--color-dark-0: #d4d4d4;
+	--color-dark-1: #bdbdbd;
+	--color-dark-2: #8f8f8f;
+	--color-dark-3: #6b6b6b;
+	--color-dark-4: #3a3a3a;
+	--color-dark-5: #333333;
+	--color-dark-6: #2a2a2a;
+	--color-dark-7: #1f1f1f;
+	--color-dark-8: #1a1a1a;
+	--color-dark-9: #181818;
 
-    --color-violet-0: #f3f0ff;
-    --color-violet-1: #e5dbff;
-    --color-violet-2: #d0bfff;
-    --color-violet-3: #b197fc;
-    --color-violet-4: #9775fa;
-    --color-violet-5: #845ef7;
-    --color-violet-6: #7950f2;
-    --color-violet-7: #7048e8;
-    --color-violet-8: #6741d9;
-    --color-violet-9: #5f3dc4;
+	--color-violet-0: #f3f0ff;
+	--color-violet-1: #e5dbff;
+	--color-violet-2: #d0bfff;
+	--color-violet-3: #b197fc;
+	--color-violet-4: #9775fa;
+	--color-violet-5: #845ef7;
+	--color-violet-6: #7950f2;
+	--color-violet-7: #7048e8;
+	--color-violet-8: #6741d9;
+	--color-violet-9: #5f3dc4;
 
-    --color-red-0: #fff5f5;
-    --color-red-1: #ffe3e3;
-    --color-red-2: #ffc9c9;
-    --color-red-3: #ffa8a8;
-    --color-red-4: #ff8787;
-    --color-red-5: #ff6b6b;
-    --color-red-6: #fa5252;
-    --color-red-7: #f03e3e;
-    --color-red-8: #e03131;
-    --color-red-9: #c92a2a;
+	--color-red-0: #fff5f5;
+	--color-red-1: #ffe3e3;
+	--color-red-2: #ffc9c9;
+	--color-red-3: #ffa8a8;
+	--color-red-4: #ff8787;
+	--color-red-5: #ff6b6b;
+	--color-red-6: #fa5252;
+	--color-red-7: #f03e3e;
+	--color-red-8: #e03131;
+	--color-red-9: #c92a2a;
 
-    --color-yellow-0: #fff9db;
-    --color-yellow-1: #fff3bf;
-    --color-yellow-2: #ffec99;
-    --color-yellow-3: #ffe066;
-    --color-yellow-4: #ffd43b;
-    --color-yellow-5: #fcc419;
-    --color-yellow-6: #fab005;
-    --color-yellow-7: #f59f00;
-    --color-yellow-8: #f08c00;
-    --color-yellow-9: #e67700;
+	--color-yellow-0: #fff9db;
+	--color-yellow-1: #fff3bf;
+	--color-yellow-2: #ffec99;
+	--color-yellow-3: #ffe066;
+	--color-yellow-4: #ffd43b;
+	--color-yellow-5: #fcc419;
+	--color-yellow-6: #fab005;
+	--color-yellow-7: #f59f00;
+	--color-yellow-8: #f08c00;
+	--color-yellow-9: #e67700;
 
-    --color-teal-0: #e6fcf5;
-    --color-teal-1: #c3fae8;
-    --color-teal-2: #96f2d7;
-    --color-teal-3: #63e6be;
-    --color-teal-4: #38d9a9;
-    --color-teal-5: #20c997;
-    --color-teal-6: #12b886;
-    --color-teal-7: #0ca678;
-    --color-teal-8: #099268;
-    --color-teal-9: #087f5b;
+	--color-teal-0: #e6fcf5;
+	--color-teal-1: #c3fae8;
+	--color-teal-2: #96f2d7;
+	--color-teal-3: #63e6be;
+	--color-teal-4: #38d9a9;
+	--color-teal-5: #20c997;
+	--color-teal-6: #12b886;
+	--color-teal-7: #0ca678;
+	--color-teal-8: #099268;
+	--color-teal-9: #087f5b;
 
-    --color-blue-0: #e7f5ff;
-    --color-blue-1: #d0ebff;
-    --color-blue-2: #a5d8ff;
-    --color-blue-3: #74c0fc;
-    --color-blue-4: #4dabf7;
-    --color-blue-5: #339af0;
-    --color-blue-6: #228be6;
-    --color-blue-7: #1c7ed6;
-    --color-blue-8: #1971c2;
-    --color-blue-9: #1864ab;
+	--color-blue-0: #e7f5ff;
+	--color-blue-1: #d0ebff;
+	--color-blue-2: #a5d8ff;
+	--color-blue-3: #74c0fc;
+	--color-blue-4: #4dabf7;
+	--color-blue-5: #339af0;
+	--color-blue-6: #228be6;
+	--color-blue-7: #1c7ed6;
+	--color-blue-8: #1971c2;
+	--color-blue-9: #1864ab;
 
-    --color-orange-8: #e8590c;
+	--color-orange-8: #e8590c;
 
-    --color-cyan-5: #22b8cf;
+	--color-cyan-5: #22b8cf;
 
-    /* Surfaces and text. */
-    --color-surface: #ffffff;
-    --color-field: #ffffff;
-    --color-fg: #1f1f1f;
-    --color-dimmed: var(--color-gray-6);
-    --color-placeholder: var(--color-gray-5);
-    --color-line: #e2e2e2;
-    --color-line-strong: var(--color-gray-4);
-    --color-line-stronger: var(--color-gray-5);
-    --color-hover: var(--color-gray-0);
-    --color-pressed: var(--color-gray-1);
-    --color-overlay: rgb(0 0 0 / 0.55);
+	/* Surfaces and text. */
+	--color-surface: #ffffff;
+	--color-field: #ffffff;
+	--color-fg: #1f1f1f;
+	--color-dimmed: var(--color-gray-6);
+	--color-placeholder: var(--color-gray-5);
+	--color-line: #e2e2e2;
+	--color-line-strong: var(--color-gray-4);
+	--color-line-stronger: var(--color-gray-5);
+	--color-hover: var(--color-gray-0);
+	--color-pressed: var(--color-gray-1);
+	--color-overlay: rgb(0 0 0 / 0.55);
 
-    /* Application chrome: title bar, tab strip, sidebar headers, status bar. */
-    --color-chrome: #fbfbfb;
-    --color-titlebar: #f3f3f3;
-    --color-titlebar-fg: #2b2b2b;
-    --color-statusbar: #f3f3f3;
-    --color-tab-hover: #f7f7f7;
-    --color-strip: #f0f0f0;
-    --color-popup: #ffffff;
-    --color-sash: #2f81c7;
-    --color-strip-hover: #e6e6e6;
-    --color-chrome-hover: rgb(0 0 0 / 0.07);
-    --color-chrome-pressed: rgb(0 0 0 / 0.11);
-    --color-chrome-close-hover: rgb(0 0 0 / 0.09);
+	/* Application chrome: title bar, tab strip, sidebar headers, status bar. */
+	--color-chrome: #fbfbfb;
+	--color-titlebar: #f3f3f3;
+	--color-titlebar-fg: #2b2b2b;
+	--color-statusbar: #f3f3f3;
+	--color-tab-hover: #f7f7f7;
+	--color-strip: #f0f0f0;
+	--color-popup: #ffffff;
+	--color-sash: #2f81c7;
+	--color-strip-hover: #e6e6e6;
+	--color-chrome-hover: rgb(0 0 0 / 0.07);
+	--color-chrome-pressed: rgb(0 0 0 / 0.11);
+	--color-chrome-close-hover: rgb(0 0 0 / 0.09);
 
-    /*
+	/*
      * Soft black on white, reversed in dark mode. `accent` marks where you are.
      * `primary-soft` is the tinted background of selected rows and light badges.
      */
-    --color-accent: #2b2b2b;
-    --color-primary: #2b2b2b;
-    --color-primary-hover: #404040;
-    --color-primary-fg: #ffffff;
-    --color-primary-soft: rgb(0 0 0 / 0.07);
-    --color-primary-soft-hover: rgb(0 0 0 / 0.11);
-    --color-primary-text: #1f1f1f;
+	--color-accent: #2b2b2b;
+	--color-primary: #2b2b2b;
+	--color-primary-hover: #404040;
+	--color-primary-fg: #ffffff;
+	--color-primary-soft: rgb(0 0 0 / 0.07);
+	--color-primary-soft-hover: rgb(0 0 0 / 0.11);
+	--color-primary-text: #1f1f1f;
 
-    /* Per-tone tokens: filled button, tinted background and readable text. */
-    --color-danger: var(--color-red-6);
-    --color-danger-hover: var(--color-red-7);
-    --color-danger-soft: rgb(250 82 82 / 0.1);
-    --color-danger-text: var(--color-red-6);
-    --color-warning: var(--color-yellow-6);
-    --color-warning-hover: var(--color-yellow-7);
-    --color-warning-soft: rgb(250 176 5 / 0.12);
-    --color-warning-text: var(--color-yellow-9);
-    --color-success: var(--color-teal-6);
-    --color-success-hover: var(--color-teal-7);
-    --color-success-soft: rgb(18 184 134 / 0.12);
-    --color-success-text: var(--color-teal-8);
-    --color-info: var(--color-blue-6);
-    --color-info-hover: var(--color-blue-7);
-    --color-info-soft: rgb(34 139 230 / 0.1);
-    --color-info-text: var(--color-blue-7);
-    --color-neutral: var(--color-gray-6);
-    --color-neutral-hover: var(--color-gray-7);
-    --color-neutral-soft: rgb(134 142 150 / 0.14);
-    --color-neutral-text: var(--color-gray-7);
+	/* Per-tone tokens: filled button, tinted background and readable text. */
+	--color-danger: var(--color-red-6);
+	--color-danger-hover: var(--color-red-7);
+	--color-danger-soft: rgb(250 82 82 / 0.1);
+	--color-danger-text: var(--color-red-6);
+	--color-warning: var(--color-yellow-6);
+	--color-warning-hover: var(--color-yellow-7);
+	--color-warning-soft: rgb(250 176 5 / 0.12);
+	--color-warning-text: var(--color-yellow-9);
+	--color-success: var(--color-teal-6);
+	--color-success-hover: var(--color-teal-7);
+	--color-success-soft: rgb(18 184 134 / 0.12);
+	--color-success-text: var(--color-teal-8);
+	--color-info: var(--color-blue-6);
+	--color-info-hover: var(--color-blue-7);
+	--color-info-soft: rgb(34 139 230 / 0.1);
+	--color-info-text: var(--color-blue-7);
+	--color-neutral: var(--color-gray-6);
+	--color-neutral-hover: var(--color-gray-7);
+	--color-neutral-soft: rgb(134 142 150 / 0.14);
+	--color-neutral-text: var(--color-gray-7);
 
-    /* `{{variable}}` chips inside fields: defined ones in the accent, undefined ones in red. */
-    --color-var-fg: #1f1f1f;
-    --color-var-bg: #ececec;
-    --color-var-ring: #d4d4d4;
-    --color-var-missing-fg: var(--color-red-8);
-    --color-var-missing-bg: var(--color-red-0);
-    --color-var-missing-ring: var(--color-red-2);
-    --color-selection: rgb(0 0 0 / 0.16);
+	/* `{{variable}}` chips inside fields: defined ones in the accent, undefined ones in red. */
+	--color-var-fg: #1f1f1f;
+	--color-var-bg: #ececec;
+	--color-var-ring: #d4d4d4;
+	--color-var-missing-fg: var(--color-red-8);
+	--color-var-missing-bg: var(--color-red-0);
+	--color-var-missing-ring: var(--color-red-2);
+	--color-selection: rgb(0 0 0 / 0.16);
 
-    /* HTTP verbs: one readable hue each, so a method is recognisable at a glance. */
-    --color-method-get: var(--color-teal-7);
-    --color-method-post: var(--color-blue-7);
-    --color-method-put: var(--color-yellow-9);
-    --color-method-patch: var(--color-orange-8);
-    --color-method-delete: var(--color-red-7);
-    --color-method-head: #ae3ec9;
-    --color-method-options: var(--color-gray-6);
+	/* HTTP verbs: one readable hue each, so a method is recognisable at a glance. */
+	--color-method-get: var(--color-teal-7);
+	--color-method-post: var(--color-blue-7);
+	--color-method-put: var(--color-yellow-9);
+	--color-method-patch: var(--color-orange-8);
+	--color-method-delete: var(--color-red-7);
+	--color-method-head: #ae3ec9;
+	--color-method-options: var(--color-gray-6);
 
-    --shadow-popup: 0 4px 16px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.1);
+	--shadow-popup: 0 4px 16px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.1);
 
-    --animate-spin: spin 0.8s linear infinite;
-    --animate-pop: pop 0.18s cubic-bezier(0.2, 0, 0, 1);
-    --animate-fade: fade 0.16s ease-out;
+	--animate-spin: spin 0.8s linear infinite;
+	--animate-pop: pop 0.18s cubic-bezier(0.2, 0, 0, 1);
+	--animate-fade: fade 0.16s ease-out;
 
-    --default-transition-duration: 160ms;
-    --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
-    --animate-pulse-soft: pulse-soft 1.4s ease-in-out infinite;
+	--default-transition-duration: 160ms;
+	--default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+	--animate-pulse-soft: pulse-soft 1.4s ease-in-out infinite;
 
-    @keyframes pop {
-        from {
-            opacity: 0;
-            transform: translateY(-4px);
-        }
-    }
-    @keyframes fade {
-        from {
-            opacity: 0;
-        }
-    }
-    @keyframes pulse-soft {
-        50% {
-            opacity: 0.45;
-        }
-    }
+	@keyframes pop {
+		from {
+			opacity: 0;
+			transform: translateY(-4px);
+		}
+	}
+	@keyframes fade {
+		from {
+			opacity: 0;
+		}
+	}
+	@keyframes pulse-soft {
+		50% {
+			opacity: 0.45;
+		}
+	}
 }
 
 /* Dark mode re-points the semantic tokens; the palette itself never changes. */
 :root[data-theme='dark'] {
-    color-scheme: dark;
-    --color-surface: var(--color-dark-7);
-    --color-field: var(--color-dark-6);
-    --color-fg: var(--color-dark-0);
-    --color-dimmed: var(--color-dark-2);
-    --color-placeholder: var(--color-dark-3);
-    --color-line: var(--color-dark-4);
-    --color-line-strong: var(--color-dark-3);
-    --color-line-stronger: var(--color-dark-2);
-    --color-hover: var(--color-dark-6);
-    --color-pressed: var(--color-dark-5);
+	color-scheme: dark;
+	--color-surface: var(--color-dark-7);
+	--color-field: var(--color-dark-6);
+	--color-fg: var(--color-dark-0);
+	--color-dimmed: var(--color-dark-2);
+	--color-placeholder: var(--color-dark-3);
+	--color-line: var(--color-dark-4);
+	--color-line-strong: var(--color-dark-3);
+	--color-line-stronger: var(--color-dark-2);
+	--color-hover: var(--color-dark-6);
+	--color-pressed: var(--color-dark-5);
 
-    --color-chrome: var(--color-dark-8);
-    --color-titlebar: var(--color-dark-9);
-    --color-titlebar-fg: var(--color-dark-0);
-    --color-statusbar: var(--color-dark-9);
-    --color-tab-hover: var(--color-dark-6);
-    --color-strip: #282828;
-    --color-popup: #242424;
-    --color-strip-hover: #303030;
-    --color-chrome-hover: rgb(255 255 255 / 0.08);
-    --color-chrome-pressed: rgb(255 255 255 / 0.13);
-    --color-chrome-close-hover: rgb(255 255 255 / 0.12);
+	--color-chrome: var(--color-dark-8);
+	--color-titlebar: var(--color-dark-9);
+	--color-titlebar-fg: var(--color-dark-0);
+	--color-statusbar: var(--color-dark-9);
+	--color-tab-hover: var(--color-dark-6);
+	--color-strip: #282828;
+	--color-popup: #242424;
+	--color-strip-hover: #303030;
+	--color-chrome-hover: rgb(255 255 255 / 0.08);
+	--color-chrome-pressed: rgb(255 255 255 / 0.13);
+	--color-chrome-close-hover: rgb(255 255 255 / 0.12);
 
-    --color-accent: #ffffff;
+	--color-accent: #ffffff;
 
-    --color-primary-fg: #1f1f1f;
+	--color-primary-fg: #1f1f1f;
 
-    --color-primary: #e8e8e8;
-    --color-primary-hover: #cfcfcf;
-    --color-primary-soft: rgb(255 255 255 / 0.09);
-    --color-primary-soft-hover: rgb(255 255 255 / 0.14);
-    --color-primary-text: #f0f0f0;
+	--color-primary: #e8e8e8;
+	--color-primary-hover: #cfcfcf;
+	--color-primary-soft: rgb(255 255 255 / 0.09);
+	--color-primary-soft-hover: rgb(255 255 255 / 0.14);
+	--color-primary-text: #f0f0f0;
 
-    --color-danger: var(--color-red-8);
-    --color-danger-hover: var(--color-red-9);
-    --color-danger-soft: rgb(250 82 82 / 0.16);
-    --color-danger-text: var(--color-red-4);
-    --color-warning: var(--color-yellow-8);
-    --color-warning-hover: var(--color-yellow-9);
-    --color-warning-soft: rgb(250 176 5 / 0.16);
-    --color-warning-text: var(--color-yellow-4);
-    --color-success: var(--color-teal-8);
-    --color-success-hover: var(--color-teal-9);
-    --color-success-soft: rgb(18 184 134 / 0.16);
-    --color-success-text: var(--color-teal-4);
-    --color-info: var(--color-blue-8);
-    --color-info-hover: var(--color-blue-9);
-    --color-info-soft: rgb(34 139 230 / 0.16);
-    --color-info-text: var(--color-blue-3);
-    --color-neutral: var(--color-dark-4);
-    --color-neutral-hover: var(--color-dark-3);
-    --color-neutral-soft: rgb(130 130 130 / 0.2);
-    --color-neutral-text: var(--color-dark-1);
+	--color-danger: var(--color-red-8);
+	--color-danger-hover: var(--color-red-9);
+	--color-danger-soft: rgb(250 82 82 / 0.16);
+	--color-danger-text: var(--color-red-4);
+	--color-warning: var(--color-yellow-8);
+	--color-warning-hover: var(--color-yellow-9);
+	--color-warning-soft: rgb(250 176 5 / 0.16);
+	--color-warning-text: var(--color-yellow-4);
+	--color-success: var(--color-teal-8);
+	--color-success-hover: var(--color-teal-9);
+	--color-success-soft: rgb(18 184 134 / 0.16);
+	--color-success-text: var(--color-teal-4);
+	--color-info: var(--color-blue-8);
+	--color-info-hover: var(--color-blue-9);
+	--color-info-soft: rgb(34 139 230 / 0.16);
+	--color-info-text: var(--color-blue-3);
+	--color-neutral: var(--color-dark-4);
+	--color-neutral-hover: var(--color-dark-3);
+	--color-neutral-soft: rgb(130 130 130 / 0.2);
+	--color-neutral-text: var(--color-dark-1);
 
-    --color-method-get: var(--color-teal-4);
-    --color-method-post: var(--color-blue-4);
-    --color-method-put: var(--color-yellow-4);
-    --color-method-patch: #ff922b;
-    --color-method-delete: var(--color-red-4);
-    --color-method-head: #e599f7;
-    --color-method-options: var(--color-dark-1);
+	--color-method-get: var(--color-teal-4);
+	--color-method-post: var(--color-blue-4);
+	--color-method-put: var(--color-yellow-4);
+	--color-method-patch: #ff922b;
+	--color-method-delete: var(--color-red-4);
+	--color-method-head: #e599f7;
+	--color-method-options: var(--color-dark-1);
 
-    --color-var-fg: #f0f0f0;
-    --color-var-bg: rgb(255 255 255 / 0.12);
-    --color-var-ring: rgb(255 255 255 / 0.22);
-    --color-var-missing-fg: var(--color-red-3);
-    --color-var-missing-bg: rgb(250 82 82 / 0.15);
-    --color-var-missing-ring: rgb(250 82 82 / 0.3);
-    --color-selection: rgb(255 255 255 / 0.2);
+	--color-var-fg: #f0f0f0;
+	--color-var-bg: rgb(255 255 255 / 0.12);
+	--color-var-ring: rgb(255 255 255 / 0.22);
+	--color-var-missing-fg: var(--color-red-3);
+	--color-var-missing-bg: rgb(250 82 82 / 0.15);
+	--color-var-missing-ring: rgb(250 82 82 / 0.3);
+	--color-selection: rgb(255 255 255 / 0.2);
 
-    --color-overlay: rgb(0 0 0 / 0.7);
-    --shadow-popup: 0 4px 16px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+	--color-overlay: rgb(0 0 0 / 0.7);
+	--shadow-popup: 0 4px 16px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
 }
 
 @layer base {
-    :root {
-        /* The request tab strip and every sidebar view header, rule included. */
-        --hr-strip-height: 34px;
-    }
+	:root {
+		/* The request tab strip and every sidebar view header, rule included. */
+		--hr-strip-height: 34px;
+	}
 
-    html {
-        background: var(--color-surface);
-        color: var(--color-fg);
-        font-family: var(--font-sans);
-        line-height: 1.55;
-    }
+	html {
+		background: var(--color-surface);
+		color: var(--color-fg);
+		font-family: var(--font-sans);
+		line-height: 1.55;
+	}
 
-    /* The root stays 16px so every rem-based size in the design is the size it was drawn at. */
-    body {
-        font-size: 0.8125rem;
-    }
+	/* The root stays 16px so every rem-based size in the design is the size it was drawn at. */
+	body {
+		font-size: 0.8125rem;
+	}
 
-    /* The border colour every component expects, instead of Tailwind's `currentcolor`. */
-    *,
-    ::before,
-    ::after {
-        border-color: var(--color-line);
-    }
+	/* The border colour every component expects, instead of Tailwind's `currentcolor`. */
+	*,
+	::before,
+	::after {
+		border-color: var(--color-line);
+	}
 
-    button {
-        cursor: pointer;
-    }
+	button {
+		cursor: pointer;
+	}
 
-    button:disabled {
-        cursor: default;
-    }
+	button:disabled {
+		cursor: default;
+	}
 
-    ::placeholder {
-        color: var(--color-placeholder);
-        opacity: 1;
-    }
+	::placeholder {
+		color: var(--color-placeholder);
+		opacity: 1;
+	}
 
-    /* Compact, theme-aware scrollbars in the style of desktop editors. */
-    * {
-        scrollbar-width: thin;
-        scrollbar-color: light-dark(rgb(0 0 0 / 0.25), rgb(255 255 255 / 0.22)) transparent;
-    }
+	/* Compact, theme-aware scrollbars in the style of desktop editors. */
+	* {
+		scrollbar-width: thin;
+		scrollbar-color: light-dark(rgb(0 0 0 / 0.25), rgb(255 255 255 / 0.22)) transparent;
+	}
 
-    :focus-visible {
-        outline: 2px solid var(--color-primary);
-        outline-offset: 1px;
-    }
+	:focus-visible {
+		outline: 2px solid var(--color-primary);
+		outline-offset: 1px;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        transition-duration: 0.01ms !important;
-        animation-duration: 0.01ms !important;
-    }
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+	}
 }
 
 @layer utilities {
-    /* Code-oriented text keeps a monospace face; the rest of the UI uses the system face. */
-    .hr-mono,
-    .hr-mono input,
-    .hr-mono textarea {
-        font-family: var(--font-mono);
-        font-size: 13.5px;
-    }
+	/* Code-oriented text keeps a monospace face; the rest of the UI uses the system face. */
+	.hr-mono,
+	.hr-mono input,
+	.hr-mono textarea {
+		font-family: var(--font-mono);
+		font-size: 13.5px;
+	}
 
-    /* Hides the scrollbar of a horizontally scrolling strip while keeping it scrollable. */
-    .no-scrollbar {
-        scrollbar-width: none;
-    }
-    .no-scrollbar::-webkit-scrollbar {
-        display: none;
-    }
+	/* Hides the scrollbar of a horizontally scrolling strip while keeping it scrollable. */
+	.no-scrollbar {
+		scrollbar-width: none;
+	}
+	.no-scrollbar::-webkit-scrollbar {
+		display: none;
+	}
 }
 
 /*
@@ -390,10 +390,10 @@
  * element inside it opts out so it stays clickable.
  */
 @utility app-drag-region {
-    -webkit-app-region: drag;
-    & :is(button, a, input, [role='menubar'], [role='menu']) {
-        -webkit-app-region: no-drag;
-    }
+	-webkit-app-region: drag;
+	& :is(button, a, input, [role='menubar'], [role='menu']) {
+		-webkit-app-region: no-drag;
+	}
 }
 
 /*
@@ -402,49 +402,49 @@
  * `data-axis="row"` is the horizontal bar between stacked panels.
  */
 .hr-sash::before {
-    content: '';
-    position: absolute;
-    top: calc(50% - 1px);
-    left: calc(50% - 1px);
-    width: 2px;
-    height: 2px;
-    border-radius: 50%;
-    background: var(--color-dimmed);
-    box-shadow:
-        0 -5px 0 var(--color-dimmed),
-        0 5px 0 var(--color-dimmed);
+	content: '';
+	position: absolute;
+	top: calc(50% - 1px);
+	left: calc(50% - 1px);
+	width: 2px;
+	height: 2px;
+	border-radius: 50%;
+	background: var(--color-dimmed);
+	box-shadow:
+		0 -5px 0 var(--color-dimmed),
+		0 5px 0 var(--color-dimmed);
 }
 
 .hr-sash[data-axis='row']::before {
-    box-shadow:
-        -5px 0 0 var(--color-dimmed),
-        5px 0 0 var(--color-dimmed);
+	box-shadow:
+		-5px 0 0 var(--color-dimmed),
+		5px 0 0 var(--color-dimmed);
 }
 
 .hr-sash::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 2px;
-    background: var(--color-sash);
-    opacity: 0;
-    transition: opacity 0.12s;
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: 2px;
+	background: var(--color-sash);
+	opacity: 0;
+	transition: opacity 0.12s;
 }
 
 .hr-sash:hover::after {
-    opacity: 1;
-    transition-delay: 0.2s;
+	opacity: 1;
+	transition-delay: 0.2s;
 }
 
 .hr-sash:focus-visible::after,
 .hr-sash[data-dragging]::after,
 [data-dragging] > .hr-sash::after {
-    opacity: 1;
-    transition-delay: 0s;
+	opacity: 1;
+	transition-delay: 0s;
 }
 
 @utility app-no-drag {
-    -webkit-app-region: no-drag;
+	-webkit-app-region: no-drag;
 }
 
 /*
@@ -453,103 +453,103 @@
  * corners, and feet that curve out into the strip so it runs into the content below.
  */
 .hr-tab {
-    margin-top: 2px;
-    border: 1px solid transparent;
-    border-bottom: 0;
-    border-radius: 8px 8px 0 0;
+	margin-top: 2px;
+	border: 1px solid transparent;
+	border-bottom: 0;
+	border-radius: 8px 8px 0 0;
 }
 
 .hr-tab:not([data-active])::after {
-    content: '';
-    position: absolute;
-    top: 7px;
-    bottom: 7px;
-    right: -1px;
-    width: 1px;
-    background: var(--color-line);
+	content: '';
+	position: absolute;
+	top: 7px;
+	bottom: 7px;
+	right: -1px;
+	width: 1px;
+	background: var(--color-line);
 }
 
 /* The open tab's own border already separates it from its neighbour. */
 .hr-tab:has(+ .hr-tab[data-active])::after {
-    display: none;
+	display: none;
 }
 
 .hr-tab[data-active] {
-    border-color: var(--color-line);
-    background: var(--color-surface);
+	border-color: var(--color-line);
+	background: var(--color-surface);
 }
 
 .hr-tab[data-active]::before,
 .hr-tab[data-active]::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    width: 8px;
-    height: 8px;
-    pointer-events: none;
+	content: '';
+	position: absolute;
+	bottom: 0;
+	width: 8px;
+	height: 8px;
+	pointer-events: none;
 }
 
 .hr-tab[data-active]::before {
-    left: -8px;
-    background: radial-gradient(
-        circle at 0 0,
-        transparent 7px,
-        var(--color-line) 7px 8px,
-        var(--color-surface) 8px
-    );
+	left: -8px;
+	background: radial-gradient(
+		circle at 0 0,
+		transparent 7px,
+		var(--color-line) 7px 8px,
+		var(--color-surface) 8px
+	);
 }
 
 .hr-tab[data-active]::after {
-    right: -8px;
-    background: radial-gradient(
-        circle at 100% 0,
-        transparent 7px,
-        var(--color-line) 7px 8px,
-        var(--color-surface) 8px
-    );
+	right: -8px;
+	background: radial-gradient(
+		circle at 100% 0,
+		transparent 7px,
+		var(--color-line) 7px 8px,
+		var(--color-surface) 8px
+	);
 }
 
 /* While a panel edge is dragged, the resize cursor and no text selection apply to the whole page. */
 body[data-resizing='col'] {
-    cursor: col-resize;
-    user-select: none;
+	cursor: col-resize;
+	user-select: none;
 }
 
 /* Matches of the response search inside rendered text, such as a stream's events. */
 mark[data-find] {
-    border-radius: 2px;
-    background: rgb(245 159 0 / 0.35);
-    color: inherit;
+	border-radius: 2px;
+	background: rgb(245 159 0 / 0.35);
+	color: inherit;
 }
 
 mark[data-find][data-current] {
-    background: rgb(245 159 0 / 0.8);
-    outline: 1px solid #f59f00;
+	background: rgb(245 159 0 / 0.8);
+	outline: 1px solid #f59f00;
 }
 
 /* Matches of the response search in the Monaco viewer (see ResponseViewer). */
 .hr-find-match {
-    background: rgb(245 159 0 / 0.3);
-    border-radius: 2px;
+	background: rgb(245 159 0 / 0.3);
+	border-radius: 2px;
 }
 
 .hr-find-current {
-    background: rgb(245 159 0 / 0.75);
-    outline: 1px solid #f59f00;
-    border-radius: 2px;
+	background: rgb(245 159 0 / 0.75);
+	outline: 1px solid #f59f00;
+	border-radius: 2px;
 }
 
 /* {{variables}} inside the Monaco editors, drawn like the chips of the single-line fields. */
 .hr-var {
-    background: var(--color-var-bg);
-    border-radius: 3px;
-    box-shadow: 0 0 0 1px var(--color-var-ring);
+	background: var(--color-var-bg);
+	border-radius: 3px;
+	box-shadow: 0 0 0 1px var(--color-var-ring);
 }
 
 .hr-var-missing {
-    background: var(--color-var-missing-bg);
-    border-radius: 3px;
-    box-shadow: 0 0 0 1px var(--color-var-missing-ring);
+	background: var(--color-var-missing-bg);
+	border-radius: 3px;
+	box-shadow: 0 0 0 1px var(--color-var-missing-ring);
 }
 
 /*
@@ -557,131 +557,131 @@ mark[data-find][data-current] {
  * faintly striped rows and boxed forms.
  */
 .hr-db-table thead th {
-    border-bottom: 1px solid var(--color-line);
-    background: var(--color-chrome);
-    padding: 5px 8px;
-    font-weight: 600;
-    white-space: nowrap;
-    text-align: left;
+	border-bottom: 1px solid var(--color-line);
+	background: var(--color-chrome);
+	padding: 5px 8px;
+	font-weight: 600;
+	white-space: nowrap;
+	text-align: left;
 }
 
 .hr-db-table tbody tr {
-    border-bottom: 1px solid var(--color-line);
+	border-bottom: 1px solid var(--color-line);
 }
 
 .hr-db-table td {
-    padding: 4px 8px;
+	padding: 4px 8px;
 }
 
 /* Table rows and the positioned rows of the virtualised grids share their shading. */
 .hr-db-table tbody tr:nth-child(even),
 .hr-db-row[data-odd] {
-    background: color-mix(in srgb, var(--color-fg) 3%, transparent);
+	background: color-mix(in srgb, var(--color-fg) 3%, transparent);
 }
 
 .hr-db-table tbody tr:hover,
 .hr-db-table tbody tr[data-selected],
 .hr-db-row:hover {
-    background: color-mix(in srgb, var(--color-fg) 8%, transparent);
+	background: color-mix(in srgb, var(--color-fg) 8%, transparent);
 }
 
 /* A list as wide as what it holds. */
 .hr-db-compact {
-    width: auto;
-    min-width: min(620px, 100%);
+	width: auto;
+	min-width: min(620px, 100%);
 }
 
 .hr-db-sql {
-    border: 1px solid var(--color-line);
-    border-radius: 6px;
+	border: 1px solid var(--color-line);
+	border-radius: 6px;
 }
 
 .hr-db-box {
-    border: 1px solid var(--color-line);
-    border-radius: 6px;
-    padding: 12px 14px 14px;
+	border: 1px solid var(--color-line);
+	border-radius: 6px;
+	padding: 12px 14px 14px;
 }
 
 .hr-db-legend {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0 0 10px;
-    font-size: 13px;
-    font-weight: 600;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0 0 10px;
+	font-size: 13px;
+	font-weight: 600;
 }
 
 .hr-db-note {
-    border: 1px solid var(--color-line);
-    border-radius: 6px;
-    background: var(--color-chrome);
-    padding: 8px 12px;
+	border: 1px solid var(--color-line);
+	border-radius: 6px;
+	background: var(--color-chrome);
+	padding: 8px 12px;
 }
 
 .hr-db-title {
-    margin: 0;
-    padding: 10px 12px 2px;
-    font-size: 15px;
-    font-weight: 600;
+	margin: 0;
+	padding: 10px 12px 2px;
+	font-size: 15px;
+	font-weight: 600;
 }
 
 /* A row of section tabs, drawn like the editor tabs (see .hr-tab). */
 .hr-db-nav {
-    align-items: stretch;
-    min-height: var(--hr-strip-height);
-    padding: 0 8px;
-    background: var(--color-strip);
-    box-shadow: inset 0 -1px 0 var(--color-line);
+	align-items: stretch;
+	min-height: var(--hr-strip-height);
+	padding: 0 8px;
+	background: var(--color-strip);
+	box-shadow: inset 0 -1px 0 var(--color-line);
 }
 
 .hr-db-nav > .hr-tab {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 6px;
-    position: relative;
-    padding: 0 12px;
-    font-size: 13px;
-    white-space: nowrap;
-    color: var(--color-dimmed);
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	position: relative;
+	padding: 0 12px;
+	font-size: 13px;
+	white-space: nowrap;
+	color: var(--color-dimmed);
 }
 
 .hr-db-nav > .hr-tab:hover,
 .hr-db-nav > .hr-tab[data-active] {
-    color: var(--color-fg);
+	color: var(--color-fg);
 }
 
 .hr-db-nav > .hr-tab:not([data-active]) {
-    background: transparent;
+	background: transparent;
 }
 
 /* A box whose footer bar runs edge to edge. */
 .hr-db-box.hr-db-operation {
-    flex: none;
-    overflow: hidden;
-    padding: 0;
+	flex: none;
+	overflow: hidden;
+	padding: 0;
 }
 
 /* Database Studio is dense: smaller buttons and fields than the rest of the app. */
 .hr-db-studio {
-    --control-h: 1.5rem;
-    --control-px: 0.5rem;
+	--control-h: 1.5rem;
+	--control-px: 0.5rem;
 }
 
 .hr-db-studio button:where([class*='h-[var(--control-h)]']) {
-    padding-inline: 10px;
-    font-size: 11.5px;
+	padding-inline: 10px;
+	font-size: 11.5px;
 }
 
 /* Row actions (Browse, Structure, Drop…) and the paging bar under a list. */
 .hr-db-studio :is(.hr-db-table td, .hr-db-footer) button:where([class*='h-[var(--control-h)]']) {
-    height: 20px;
-    padding-inline: 7px;
-    font-size: 11px;
+	height: 20px;
+	padding-inline: 7px;
+	font-size: 11px;
 }
 
 .hr-db-studio .hr-db-footer [role='combobox'] {
-    min-height: 20px;
-    height: 20px;
-    font-size: 11px;
+	min-height: 20px;
+	height: 20px;
+	font-size: 11px;
 }
