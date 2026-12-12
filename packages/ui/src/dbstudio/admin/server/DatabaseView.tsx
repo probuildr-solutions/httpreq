@@ -20,7 +20,7 @@ import {
 	IconTable,
 	type Icon,
 } from '../../../icons';
-import { Alert, Button, NumberInput, Text, TextInput } from '../../../kit';
+import { Alert, Button, NumberInput, ScrollStrip, Text, TextInput } from '../../../kit';
 import { useExplorerActions } from '../../db/explorerActions';
 import type { ExplorerRow } from '../../db/explorerRows';
 import { useProfiles } from '../../db/profiles';
@@ -279,7 +279,7 @@ export function DatabaseView({ id }: { id: string }) {
 					</>
 				)}
 			</div>
-			<nav className="hr-db-nav flex flex-none overflow-x-auto" aria-label="Database">
+			<ScrollStrip as="nav" frameClassName="hr-db-nav" aria-label="Database">
 				<button
 					type="button"
 					className="hr-tab"
@@ -304,7 +304,7 @@ export function DatabaseView({ id }: { id: string }) {
 							{item.label}
 						</button>
 					))}
-			</nav>
+			</ScrollStrip>
 
 			{section === 'sql' ? (
 				<EmbeddedSql id={id} />

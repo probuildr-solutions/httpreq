@@ -15,6 +15,7 @@ import {
 	useRole,
 } from '@floating-ui/react';
 import {
+	Fragment,
 	forwardRef,
 	useEffect,
 	useId,
@@ -35,6 +36,8 @@ export interface SelectOption {
 	value: string;
 	label: string;
 	disabled?: boolean;
+	/** Heading the option is listed under; options of one group must be next to each other. */
+	group?: string;
 }
 
 /** Options may be given as plain strings when value and label are the same. */
@@ -78,6 +81,7 @@ function OptionRow({
 	selected,
 	active,
 	check,
+	indent,
 	id,
 	render,
 	onPick,
@@ -87,6 +91,8 @@ function OptionRow({
 	selected: boolean;
 	active: boolean;
 	check: boolean;
+	/** Listed under a group heading, so set in from it. */
+	indent?: boolean;
 	id: string;
 	render?: (option: SelectOption) => ReactNode;
 	onPick: () => void;
@@ -104,7 +110,8 @@ function OptionRow({
 			onClick={() => !option.disabled && onPick()}
 			onMouseEnter={onHover}
 			className={cx(
-				'flex cursor-pointer items-center gap-2 rounded-xs px-2.5 py-1.5 text-sm',
+				'flex cursor-pointer items-center gap-2 rounded-xs py-1.5 pr-2.5 text-sm',
+				indent ? 'pl-6' : 'pl-2.5',
 				active && 'bg-hover',
 				selected && 'bg-primary-soft text-primary-text',
 				option.disabled && 'pointer-events-none opacity-50',
@@ -141,6 +148,8 @@ export interface SelectProps
 	/** Shows a button that clears the selection. */
 	clearable?: boolean;
 	withCheckIcon?: boolean;
+	/** Puts a search box at the top of the list that narrows the options as you type. */
+	searchable?: boolean;
 	renderOption?: (option: SelectOption) => ReactNode;
 	/** Inline style for the trigger, used to colour it by its value. */
 	triggerStyle?: ComponentPropsWithoutRef<'button'>['style'];
@@ -155,6 +164,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
 		placeholder,
 		clearable,
 		withCheckIcon = true,
+		searchable,
 		renderOption,
 		label,
 		description,
@@ -171,14 +181,33 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
 	},
 	ref,
 ) {
-	const options = useMemo(() => normalize(data), [data]);
-	const selected = options.find((option) => option.value === value);
+	const all = useMemo(() => normalize(data), [data]);
+	const selected = all.find((option) => option.value === value);
 	const [open, setOpen] = useState(false);
 	const [active, setActive] = useState(0);
+	const [query, setQuery] = useState('');
+	const search = useRef<HTMLInputElement>(null);
+	// What is listed: everything, or what the search box matches.
+	const options = useMemo(() => {
+		const needle = query.trim().toLowerCase();
+		return needle
+			? all.filter(
+					(option) =>
+						option.label.toLowerCase().includes(needle) ||
+						option.group?.toLowerCase().includes(needle),
+				)
+			: all;
+	}, [all, query]);
 	const listId = useId();
 	const generated = useId();
 	const buttonId = id ?? generated;
 	const box = useListbox(open, () => setOpen(false), menuWidth);
+
+	useEffect(() => {
+		if (!open) return;
+		setQuery('');
+		if (searchable) search.current?.focus();
+	}, [open, searchable]);
 
 	const pick = (option: SelectOption) => {
 		onChange(option.value);
@@ -186,6 +215,8 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
 	};
 
 	const onKeyDown = (event: KeyboardEvent) => {
+		// Typing into the search box must not pick with the space bar.
+		if (event.key === ' ' && (event.target as HTMLElement).tagName === 'INPUT') return;
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			event.preventDefault();
 			if (!open) {
@@ -198,6 +229,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
 				setOpen(true);
 				return;
 			}
+			if (options.length === 0) return;
 			const step = event.key === 'ArrowDown' ? 1 : -1;
 			setActive((index) => (index + step + options.length) % options.length);
 		} else if ((event.key === 'Enter' || event.key === ' ') && open) {
@@ -291,18 +323,52 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
 						{...box.getFloatingProps()}
 						className="z-[1000] animate-pop overflow-y-auto rounded-sm border border-line bg-surface p-1 shadow-popup"
 					>
+						{searchable && (
+							<div className="sticky -top-1 z-10 -mx-1 -mt-1 mb-1 border-b border-line bg-surface p-1.5">
+								<input
+									ref={search}
+									type="text"
+									role="searchbox"
+									aria-label="Search"
+									aria-controls={listId}
+									placeholder="Search"
+									autoComplete="off"
+									spellCheck={false}
+									value={query}
+									onChange={(event) => {
+										setQuery(event.target.value);
+										setActive(0);
+									}}
+									onKeyDown={onKeyDown}
+									className="h-6 w-full rounded-xs border border-line bg-field px-2 text-xs outline-none placeholder:text-placeholder focus:border-primary"
+								/>
+							</div>
+						)}
+						{options.length === 0 && (
+							<div className="px-2.5 py-2 text-xs text-dimmed">Nothing matches.</div>
+						)}
 						{options.map((option, index) => (
-							<OptionRow
-								key={option.value}
-								id={`${listId}-${index}`}
-								option={option}
-								selected={option.value === value}
-								active={index === active}
-								check={withCheckIcon}
-								render={renderOption}
-								onPick={() => pick(option)}
-								onHover={() => setActive(index)}
-							/>
+							<Fragment key={option.value}>
+								{option.group && option.group !== options[index - 1]?.group && (
+									<div
+										role="presentation"
+										className="px-2.5 pt-1.5 pb-0.5 text-sm font-semibold"
+									>
+										{option.group}
+									</div>
+								)}
+								<OptionRow
+									id={`${listId}-${index}`}
+									option={option}
+									selected={option.value === value}
+									active={index === active}
+									check={withCheckIcon}
+									indent={!!option.group}
+									render={renderOption}
+									onPick={() => pick(option)}
+									onHover={() => setActive(index)}
+								/>
+							</Fragment>
 						))}
 					</div>
 				</FloatingPortal>

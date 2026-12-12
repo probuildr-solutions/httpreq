@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
+import { ScrollStrip } from '../../kit';
 import { confirmAction } from '../../confirm';
 import {
 	IconBolt,
@@ -141,7 +142,7 @@ export function TableNav({ id }: { id: string }) {
 			<div className="box-border flex h-8 flex-none items-center border-b border-line bg-chrome px-2">
 				<Crumbs id={id} />
 			</div>
-			<nav className="hr-db-nav flex flex-none overflow-x-auto" aria-label="Table">
+			<ScrollStrip as="nav" frameClassName="hr-db-nav" aria-label="Table">
 				{items
 					.filter((item) => item.show !== false)
 					.map((item) => (
@@ -157,7 +158,7 @@ export function TableNav({ id }: { id: string }) {
 							{item.label}
 						</button>
 					))}
-			</nav>
+			</ScrollStrip>
 		</>
 	);
 }

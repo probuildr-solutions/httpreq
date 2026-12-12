@@ -8,7 +8,7 @@ import type { TabItem } from '../RequestTabs';
 import { useWorkbenchStore } from '../store';
 
 /**
- * The strip's tabs and which one is active, derived from the workspace.
+ * The tabs of both studios' strips and which one is active in each, derived from the workspace.
  *
  * Only saved, structural data is read here, so the app shell does not re-render on every
  * keystroke or socket message: unsaved edits and live socket state are applied by `WorkbenchTabs`.
@@ -81,14 +81,23 @@ export function useWorkbenchTabs() {
 		});
 	}, [environments, openEnvironmentTabIds]);
 
+	// API Studio and SSH Studio each have a tab strip of their own: terminals never share one with
+	// requests and environments, so `tabs` holds only the API side.
 	const tabs = useMemo(
-		() => [...requestTabs, ...environmentTabs, ...sshTabs],
-		[requestTabs, environmentTabs, sshTabs],
+		() => [...requestTabs, ...environmentTabs],
+		[requestTabs, environmentTabs],
 	);
-	const activeTabId = activeSshId ?? activeEnvironmentTabId ?? activeId ?? '';
+	const activeTabId = activeEnvironmentTabId ?? activeId ?? '';
 	const activeTab = tabs.find((tab) => tab.id === activeTabId);
 	const activeName = activeTab?.name;
 	const activeKind = activeTab?.kind;
 
-	return { tabs, sshTabs, activeTabId, activeName, activeKind };
+	return {
+		tabs,
+		sshTabs,
+		activeTabId,
+		activeSshTabId: activeSshId ?? '',
+		activeName,
+		activeKind,
+	};
 }

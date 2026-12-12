@@ -11,17 +11,17 @@ import { autoSavedSql, autoSaveSql } from './embeddedQuery';
 import { QueryContext } from './QueryContext';
 import { formatSql, tableStatement, type StatementKind } from './sqlText';
 import { formatDuration } from '../../format';
-import { QueryToolbar } from './QueryToolbar';
+import { QueryToolbar, type ToolbarButton } from './QueryToolbar';
 import { ResultsPanel } from './ResultsPanel';
 import { type ToolbarActionId } from './toolbarActions';
 import {
-	currentRun,
 	useHistory,
 	useQueries,
 	type BottomTab,
 	type QueryTab as Tab,
 } from './queryStore';
-import { runSummary } from './resultSession';
+import { DEFAULT_SPLIT_RATIO, usePreferences } from '../../preferences';
+import { SplitPane } from '../../SplitPane';
 import { useProfiles } from './profiles';
 import { useLive } from './queryStore';
 import { layoutOf, quoteName } from './engines';
@@ -57,11 +57,17 @@ const BOTTOM_TABS: { id: BottomTab; label: string }[] = [
 export function QueryTab({
 	id,
 	target,
+	results = 'inline',
 }: {
 	id: string;
 	target?: { database?: string; schema?: string; table?: string };
+	/** `external`: the results are shown elsewhere (see `QueryResults`), so only the editor is drawn. */
+	results?: 'inline' | 'external';
 }) {
 	const manager = useDbManager();
+	const position = usePreferences((state) => state.responsePosition);
+	const ratio = usePreferences((state) => state.splitRatio[state.responsePosition]);
+	const setSplitRatio = usePreferences((state) => state.setSplitRatio);
 	const tab = useQueries((state) => state.tabs[id]);
 	const profiles = useProfiles((state) => state.profiles);
 	const status = useLive((state) => state.status);
@@ -214,7 +220,6 @@ export function QueryTab({
 				: 'Run SQL query/queries on';
 
 	const connected = tab.profileId ? status[tab.profileId]?.state === 'connected' : false;
-	const shown = currentRun(tab);
 
 	/** The text a statement-level action works on: the selection, or the whole editor. */
 	const selectedOrAll = (): string => {
@@ -267,14 +272,44 @@ export function QueryTab({
 		}
 	};
 
-	return (
-		<div
-			className="flex min-h-0 min-w-0 flex-1 flex-col"
-			onKeyDownCapture={onKeyDown}
-			data-testid="query-tab"
-		>
-			<div className="hr-db-sql m-2 flex min-h-56 min-w-0 flex-[2] flex-col overflow-hidden">
-				<div className="flex h-9 flex-none items-center gap-1.5 overflow-hidden border-b border-line px-3 whitespace-nowrap">
+	const leadingButtons: ToolbarButton[] = sqlEngine
+		? [
+				...(table
+					? STATEMENTS.map(([kind, label]) => ({
+							id: kind,
+							label,
+							onClick: () => statement(kind),
+						}))
+					: []),
+				{
+					id: 'clear',
+					label: 'Clear',
+					disabled: !tab.text,
+					onClick: () => manager.setText(id, ''),
+				},
+				{
+					id: 'format',
+					label: 'Format',
+					disabled: !tab.text,
+					onClick: () => manager.setText(id, formatSql(tab.text)),
+				},
+				...(scope
+					? [
+							{
+								id: 'autosaved',
+								label: 'Get auto-saved query',
+								disabled: !autoSavedSql(scope),
+								onClick: () => manager.setText(id, autoSavedSql(scope) ?? tab.text),
+							},
+						]
+					: []),
+			]
+		: [];
+
+	const editorPane = (
+		<div id={`query-editor-${id}`} className="flex min-h-0 min-w-0 flex-1 flex-col">
+			<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+				<div className="flex h-9 flex-none items-center gap-1.5 overflow-hidden border-b border-line bg-chrome px-3 whitespace-nowrap">
 					<span className="truncate text-xs font-semibold">{heading}</span>
 					{!target && (
 						<QueryContext
@@ -348,48 +383,6 @@ export function QueryTab({
 					)}
 				</div>
 
-				{sqlEngine && (
-					<div className="flex flex-none flex-wrap items-center gap-1.5 border-t border-line px-2 py-1.5">
-						{table &&
-							STATEMENTS.map(([kind, label]) => (
-								<Button
-									key={kind}
-									size="compact-sm"
-									variant="light"
-									onClick={() => statement(kind)}
-								>
-									{label}
-								</Button>
-							))}
-						<Button
-							size="compact-sm"
-							variant="light"
-							disabled={!tab.text}
-							onClick={() => manager.setText(id, '')}
-						>
-							Clear
-						</Button>
-						<Button
-							size="compact-sm"
-							variant="light"
-							disabled={!tab.text}
-							onClick={() => manager.setText(id, formatSql(tab.text))}
-						>
-							Format
-						</Button>
-						{scope && (
-							<Button
-								size="compact-sm"
-								variant="light"
-								disabled={!autoSavedSql(scope)}
-								onClick={() => manager.setText(id, autoSavedSql(scope) ?? tab.text)}
-							>
-								Get auto-saved query
-							</Button>
-						)}
-					</div>
-				)}
-
 				<QueryToolbar
 					state={{
 						hasConnection: !!profile,
@@ -403,52 +396,112 @@ export function QueryTab({
 					}}
 					note={profile && !connected ? 'Not connected · connects when you run' : ''}
 					noFile={!!target}
+					leading={leadingButtons}
 					onAction={onAction}
 				/>
 			</div>
+		</div>
+	);
 
-			<div className="flex min-h-24 min-w-0 flex-[3] flex-col overflow-hidden">
-				<div
-					role="tablist"
-					className="box-border flex h-8 flex-none items-center border-b border-line bg-chrome"
-				>
-					{BOTTOM_TABS.map((item) => (
-						<UnstyledButton
-							key={item.id}
-							role="tab"
-							aria-selected={tab.bottom === item.id}
+	return (
+		<div
+			className="flex min-h-0 min-w-0 flex-1 flex-col"
+			onKeyDownCapture={onKeyDown}
+			data-testid="query-tab"
+		>
+			{results === 'external' ? (
+				editorPane
+			) : (
+				<SplitPane
+					layout={position}
+					ratio={ratio}
+					defaultRatio={DEFAULT_SPLIT_RATIO[position]}
+					onRatioChange={(next) => setSplitRatio(position, next)}
+					firstId={`query-editor-${id}`}
+					label="Resize the results"
+					first={editorPane}
+					second={
+						<div
 							className={cx(
-								'px-3 py-1.5 text-xs',
-								tab.bottom === item.id
-									? 'border-b-2 border-accent font-medium'
-									: 'text-dimmed hover:text-fg',
+								'flex min-h-0 min-w-0 flex-1 flex-col p-2',
+								position === 'right' ? 'pl-0' : 'pt-0',
 							)}
-							onClick={() => manager.setBottom(id, item.id)}
 						>
-							{item.label}
-						</UnstyledButton>
-					))}
-					{tab.bottom === 'results' && shown && (
-						<span className="ml-auto pr-3 text-xs text-dimmed">
-							{tab.runs.length > 1
-								? `${tab.runs.length} statements`
-								: runSummary(shown)}
-						</span>
-					)}
-				</div>
-				<div
-					className={cx(
-						'min-h-0 flex-1',
-						// The grid scrolls itself; a second scrollbar here would appear and
-						// disappear with the result and shift the grid.
-						tab.bottom === 'results'
-							? 'overflow-hidden'
-							: 'overflow-auto [scrollbar-gutter:stable]',
-					)}
-				>
-					<BottomPanel tab={tab} />
-				</div>
+							<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-line bg-surface">
+								<QueryResults id={id} />
+							</div>
+						</div>
+					}
+				/>
+			)}
+		</div>
+	);
+}
+
+/**
+ * The results, messages, history and explain of one query tab, in a box of its own. Inside a query
+ * tab it sits beside or under the editor; Database Studio's workspace shows it as a panel outside the
+ * tabs instead, so it stays put while the tab strip changes.
+ */
+export function QueryResults({ id }: { id: string }) {
+	const manager = useDbManager();
+	const tab = useQueries((state) => state.tabs[id]);
+	if (!tab) return null;
+	return (
+		<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+			<div
+				role="tablist"
+				className="box-border flex h-[var(--hr-strip-height)] flex-none items-stretch bg-strip px-2 shadow-[inset_0_-1px_0_var(--color-line)]"
+			>
+				{BOTTOM_TABS.map((item) => (
+					<UnstyledButton
+						key={item.id}
+						role="tab"
+						aria-selected={tab.bottom === item.id}
+						data-active={tab.bottom === item.id || undefined}
+						className="hr-tab relative flex items-center px-3 text-[13px] text-dimmed hover:text-fg data-[active]:text-fg"
+						onClick={() => manager.setBottom(id, item.id)}
+					>
+						{item.label}
+					</UnstyledButton>
+				))}
 			</div>
+			<div
+				className={cx(
+					'min-h-0 flex-1',
+					// The grid scrolls itself; a second scrollbar here would appear and
+					// disappear with the result and shift the grid.
+					tab.bottom === 'results'
+						? 'overflow-hidden'
+						: 'overflow-auto [scrollbar-gutter:stable]',
+				)}
+			>
+				<BottomPanel tab={tab} />
+			</div>
+		</div>
+	);
+}
+
+/** The results panel while the active tab has no query to show: the panel itself stays in place. */
+export function NoResults() {
+	return (
+		<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+			<div
+				role="tablist"
+				className="box-border flex h-[var(--hr-strip-height)] flex-none items-stretch bg-strip px-2 shadow-[inset_0_-1px_0_var(--color-line)]"
+			>
+				<span
+					role="tab"
+					aria-selected
+					data-active
+					className="hr-tab relative flex items-center px-3 text-[13px] text-fg"
+				>
+					Results
+				</span>
+			</div>
+			<Text size="sm" className="p-3 text-dimmed" role="status">
+				Run a statement to see its result here.
+			</Text>
 		</div>
 	);
 }

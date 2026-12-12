@@ -30,6 +30,7 @@ import {
 	Checkbox,
 	Menu,
 	Select,
+	ScrollStrip,
 	Tabs,
 	Text,
 	TextInput,
@@ -662,7 +663,7 @@ export function TableDesigner({ id }: { id: string }) {
 				onChange={(v) => v && commit({ ...state, section: v })}
 				className="min-h-0 flex-1"
 			>
-				<Tabs.List className="hr-db-nav flex-none flex-nowrap overflow-x-auto">
+				<ScrollStrip as={Tabs.List} frameClassName="hr-db-nav">
 					<Tabs.Tab editor value="columns">
 						Columns ({design.columns.length})
 					</Tabs.Tab>
@@ -687,7 +688,7 @@ export function TableDesigner({ id }: { id: string }) {
 					<Tabs.Tab editor value="sql">
 						SQL Preview
 					</Tabs.Tab>
-				</Tabs.List>
+				</ScrollStrip>
 
 				<div className="min-h-0 flex-1 overflow-auto p-3">
 					{creating && (

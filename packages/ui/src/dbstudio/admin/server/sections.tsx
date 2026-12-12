@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
+import { collationOptions } from './collationOptions';
 import { IconDatabase, IconPlus } from '../../../icons';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
@@ -118,12 +119,7 @@ function QuickCreate({ profileId, engine, can, onDone }: SectionProps & { onDone
 	const [collation, setCollation] = useState<string | null>(null);
 	const collations = useServerRows(profileId, mysql ? readQuery('mysql', 'collations') : null);
 	const options =
-		collations.state === 'ready'
-			? collations.rows.map((row) => {
-					const value = textOf(collations.columns, row, 'name');
-					return { value, label: value };
-				})
-			: [];
+		collations.state === 'ready' ? collationOptions(collations.columns, collations.rows) : [];
 	const create = () => {
 		const target = name.trim();
 		if (!target || !can.createDatabase.available) return;
@@ -165,6 +161,7 @@ function QuickCreate({ profileId, engine, can, onDone }: SectionProps & { onDone
 					<Select
 						size="xs"
 						aria-label="Collation"
+						searchable
 						placeholder="Server default collation"
 						clearable
 						data={options}

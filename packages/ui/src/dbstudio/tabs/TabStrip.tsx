@@ -91,7 +91,7 @@ export function TabStrip() {
 							<Tooltip label="New query">
 								<UnstyledButton
 									aria-label="New query"
-									className="grid w-8 flex-none place-items-center text-dimmed hover:text-fg"
+									className="mx-1 my-auto grid size-6 flex-none place-items-center rounded-full border border-line bg-surface p-0 text-dimmed transition-colors hover:bg-chrome-hover hover:text-fg disabled:pointer-events-none disabled:opacity-30"
 									onClick={() => manager.newQuery(null)}
 								>
 									<IconTerminal2 size={15} />
@@ -101,7 +101,7 @@ export function TabStrip() {
 						<Tooltip label="Open a file">
 							<UnstyledButton
 								aria-label="Open a file"
-								className="grid w-8 flex-none place-items-center text-dimmed hover:bg-chrome-hover hover:text-fg"
+								className="mx-1 my-auto grid size-6 flex-none place-items-center rounded-full border border-line bg-surface p-0 text-dimmed transition-colors hover:bg-chrome-hover hover:text-fg disabled:pointer-events-none disabled:opacity-30"
 								onClick={() => void api.openFile()}
 								disabled={opening}
 							>
@@ -112,7 +112,7 @@ export function TabStrip() {
 							<Tooltip label="Reopen the last closed tab">
 								<UnstyledButton
 									aria-label="Reopen closed tab"
-									className="grid w-8 flex-none place-items-center text-dimmed hover:bg-chrome-hover hover:text-fg"
+									className="mx-1 my-auto grid size-6 flex-none place-items-center rounded-full border border-line bg-surface p-0 text-dimmed transition-colors hover:bg-chrome-hover hover:text-fg disabled:pointer-events-none disabled:opacity-30"
 									onClick={() => actions.reopenClosed()}
 								>
 									<IconHistory size={15} />
@@ -337,14 +337,11 @@ function TabItem({
 				onSelect();
 				onContextMenu(event.clientX, event.clientY);
 			}}
+			// Drawn exactly like a request tab: the same editor-tab shape, label size and spacing, and the
+			// same shared slot for the unsaved dot and the close button.
 			className={cx(
-				'hr-tab group relative flex flex-none items-center gap-1.5 pr-1.5 pl-3',
-				info.pinned ? 'max-w-[10rem]' : 'max-w-[18rem]',
-				// The hover fill is as tall as the open tab, 2px clear of it: its lower corners follow
-				// the curve of the open tab's feet.
-				selected
-					? 'text-fg'
-					: 'isolate text-dimmed hover:text-fg hover:before:absolute hover:before:-top-px hover:before:inset-x-px hover:before:bottom-[3px] hover:before:-z-10 hover:before:rounded-t-[8px] hover:before:rounded-b-[5px] hover:before:bg-chrome-hover',
+				'hr-tab group/tab relative flex flex-none items-stretch text-dimmed hover:text-fg data-[active]:text-fg',
+				info.pinned ? 'max-w-[10rem]' : 'max-w-[220px]',
 				dragging && 'opacity-50',
 				over && !dragging && 'shadow-[inset_2px_0_0_var(--color-primary)]',
 			)}
@@ -353,7 +350,7 @@ function TabItem({
 				<UnstyledButton
 					role="tab"
 					aria-selected={selected}
-					className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-sm"
+					className="flex h-full min-w-0 flex-1 items-center gap-1.5 border-0 bg-transparent pr-1 pl-3 text-left text-[13px] text-inherit outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
 					onClick={onSelect}
 					onDoubleClick={onStartRename}
 					onAuxClick={(event) => {
@@ -388,26 +385,30 @@ function TabItem({
 							)}
 						</>
 					)}
-					{info.dirty && (
-						<span
-							aria-label="Unsaved changes"
-							className="size-1.5 flex-none rounded-full bg-primary"
-						/>
-					)}
 				</UnstyledButton>
 			</Tooltip>
-			<Tooltip label="Close">
-				<UnstyledButton
-					aria-label={`Close ${info.title}`}
-					className={cx(
-						'grid size-5 flex-none place-items-center rounded-sm hover:bg-chrome-close-hover',
-						!selected && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100',
-					)}
-					onClick={onClose}
-				>
-					<IconX size={16} />
-				</UnstyledButton>
-			</Tooltip>
+			<span className="relative grid w-[26px] flex-[0_0_26px] place-items-center">
+				{info.dirty && (
+					<span
+						aria-label="Unsaved changes"
+						className="pointer-events-none absolute size-2 rounded-full bg-current group-focus-within/tab:opacity-0 group-hover/tab:opacity-0"
+					/>
+				)}
+				<Tooltip label="Close">
+					<UnstyledButton
+						aria-label={`Close ${info.title}`}
+						tabIndex={-1}
+						className={cx(
+							'grid size-5 place-items-center rounded-sm p-0 text-inherit opacity-0 hover:bg-chrome-close-hover',
+							'group-hover/tab:opacity-100 group-focus-within/tab:opacity-100',
+							!info.dirty && 'group-data-[active]/tab:opacity-100',
+						)}
+						onClick={onClose}
+					>
+						<IconX size={16} />
+					</UnstyledButton>
+				</Tooltip>
+			</span>
 		</div>
 	);
 }

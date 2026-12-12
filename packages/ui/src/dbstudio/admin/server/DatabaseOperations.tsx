@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
+import { collationOptions } from './collationOptions';
 import { useState } from 'react';
 import {
 	alterDatabaseSql,
@@ -20,7 +21,7 @@ import { useDbManager } from '../../db/useDbManager';
 import { openAdminDialog } from '../dialogStore';
 import { RunInQueryTab } from './DatabaseDialogs';
 import { OperationBox, OperationLink } from './OperationBox';
-import { textOf, useServerRows } from './useServerRows';
+import { useServerRows } from './useServerRows';
 
 /**
  * What works on a database (MySQL) or schema (PostgreSQL) as a whole: its properties, maintenance
@@ -131,13 +132,11 @@ export function DatabaseOperations({
 						<Select
 							size="xs"
 							aria-label="Collation"
+							searchable
 							placeholder="Choose a collation"
 							data={
 								collations.state === 'ready'
-									? collations.rows.map((row) => {
-											const value = textOf(collations.columns, row, 'name');
-											return { value, label: value };
-										})
+									? collationOptions(collations.columns, collations.rows)
 									: []
 							}
 							value={collation}

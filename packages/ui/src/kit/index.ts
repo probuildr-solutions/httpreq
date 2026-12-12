@@ -49,10 +49,12 @@ export {
 	TextInput,
 	Textarea,
 } from './fields';
-export { Autocomplete, Select, TagsInput } from './Select';
+export { Autocomplete, Select, TagsInput, type SelectOption } from './Select';
 export { Notifications } from './Notifications';
 export { Menu, Modal, Popover, Tooltip, type ModalRootProps } from './overlays';
 export { StatusDot } from './StatusDot';
+export { OverflowRow, type OverflowEntry } from './OverflowRow';
+export { ScrollStrip } from './ScrollStrip';
 export { Tabs } from './Tabs';
 export { TabBar, type TabBarProps } from './TabBar';
 export { filterTabItems, useTabOverflow, type TabListItem } from './tabBarUtils';

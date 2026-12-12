@@ -386,7 +386,11 @@ function MenuDropdown({ className, children, ...props }: ComponentPropsWithoutRe
 					{...props}
 					ref={state.floating as Ref<HTMLDivElement>}
 					style={state.style}
-					className={cx(POPUP, 'min-w-40 animate-pop p-1 outline-none', className)}
+					className={cx(
+						POPUP,
+						'min-w-40 animate-pop rounded-[5px] px-1 py-[5px] outline-none',
+						className,
+					)}
 				>
 					<FloatingList elementsRef={state.items}>{children}</FloatingList>
 				</div>
@@ -430,16 +434,18 @@ function MenuItem({
 				},
 			})}
 			className={cx(
-				'flex w-full items-center gap-2 rounded-xs px-2.5 py-1.5 text-left text-sm outline-none',
-				'hover:bg-hover focus:bg-hover disabled:pointer-events-none disabled:opacity-50',
-				color === 'red' && 'text-danger-text hover:bg-danger-soft focus:bg-danger-soft',
+				// VS Code's menu: a flat list whose highlighted row is filled in the selection colour.
+				'flex w-full items-center gap-2 rounded-[4px] px-3 py-[3px] text-left text-[13px] outline-none',
+				'hover:bg-[var(--color-menu-select)] hover:text-white focus:bg-[var(--color-menu-select)] focus:text-white',
+				'disabled:pointer-events-none disabled:opacity-50',
+				color === 'red' && 'text-danger-text',
 				className,
 			)}
 		>
 			{leftSection && <span className="flex shrink-0 items-center">{leftSection}</span>}
 			<span className="min-w-0 flex-1">{children}</span>
 			{rightSection && (
-				<span className="flex shrink-0 items-center text-dimmed">{rightSection}</span>
+				<span className="flex shrink-0 items-center opacity-70">{rightSection}</span>
 			)}
 		</button>
 	);
@@ -451,7 +457,9 @@ Menu.Item = MenuItem;
 Menu.Label = ({ children }: { children: ReactNode }) => (
 	<div className="px-2.5 py-1 text-xs font-medium text-dimmed">{children}</div>
 );
-Menu.Divider = () => <hr role="separator" className="my-1 border-0 border-t border-line" />;
+Menu.Divider = () => (
+	<hr role="separator" className="mx-0 my-[5px] border-0 border-t border-line" />
+);
 
 /* -------------------------------------------------------------------------------------------- */
 /* Modal                                                                                         */

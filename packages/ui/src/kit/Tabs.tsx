@@ -113,7 +113,7 @@ function TabsTab({
 			}}
 			className={cx(
 				editor
-					? 'hr-tab relative inline-flex flex-none items-center gap-1 bg-transparent px-3 text-[13px] whitespace-nowrap text-dimmed hover:text-fg data-[active]:text-fg'
+					? 'hr-tab relative inline-flex flex-none items-center gap-1.5 bg-transparent px-3 text-[13px] whitespace-nowrap text-dimmed hover:text-fg data-[active]:text-fg'
 					: [
 							'relative isolate inline-flex flex-none items-center gap-1 border-0 border-b-2 border-transparent bg-transparent px-2.5 py-[7px] text-[12.5px] whitespace-nowrap',
 							'text-dimmed transition-colors hover:text-fg',

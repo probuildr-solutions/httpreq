@@ -119,7 +119,10 @@ export function TabBar({
 				role="tablist"
 				aria-label={label}
 				onKeyDown={onKeyDown}
-				className="no-scrollbar flex min-w-0 flex-1 items-stretch overflow-x-auto px-2 overflow-y-hidden overscroll-x-contain"
+				// Tabs that slide under an arrow fade out instead of being cut off square.
+				data-fade-start={canLeft || undefined}
+				data-fade-end={canRight || undefined}
+				className="hr-tab-viewport no-scrollbar flex min-w-0 flex-1 items-stretch overflow-x-auto px-2 overflow-y-hidden overscroll-x-contain"
 			>
 				{children}
 			</div>
@@ -155,7 +158,7 @@ function TabBarButton({
 			aria-label={label}
 			disabled={disabled}
 			onClick={onClick}
-			className="grid w-[22px] flex-none place-items-center border-0 bg-transparent p-0 text-dimmed transition-colors hover:bg-chrome-hover hover:text-fg disabled:pointer-events-none disabled:opacity-30"
+			className="mx-1 my-auto grid size-6 flex-none place-items-center rounded-full border border-line bg-surface p-0 text-dimmed transition-colors hover:bg-chrome-hover hover:text-fg disabled:pointer-events-none disabled:border-transparent disabled:bg-transparent disabled:opacity-30"
 		>
 			{children}
 		</button>
@@ -236,12 +239,13 @@ function TabListButton({
 			<Tooltip label={`Show all open ${noun}`}>
 				<Popover.Target>
 					<ActionIcon
-						size={22}
+						size={24}
 						variant="subtle"
+						color="gray"
 						aria-label={`Show all open ${noun}`}
 						aria-expanded={open}
 						onClick={() => setOpen((current) => !current)}
-						className="my-auto mr-0.5 flex-none"
+						className="mx-1 my-auto flex-none rounded-full!"
 					>
 						<IconChevronDown size={14} />
 					</ActionIcon>

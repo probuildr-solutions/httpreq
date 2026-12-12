@@ -9,6 +9,10 @@ import {
 	IconCopyPlus,
 	IconDeviceFloppy,
 	IconDots,
+	IconFilter,
+	IconListTree,
+	IconLock,
+	IconSettings,
 	IconPlugConnected,
 	IconPlugConnectedX,
 	IconRefresh,
@@ -259,13 +263,36 @@ export function WebSocketEditor({ requestId, onSave, onSaveAs, shortcuts = {} }:
 						</Alert>
 					)}
 
-					<Tabs value={tab} onChange={setTab} className="min-h-0 flex-1">
-						<ScrollableTabsList active={tab} aria-label="WebSocket request">
-							<Tabs.Tab value="params">Params</Tabs.Tab>
-							<Tabs.Tab value="headers">Headers</Tabs.Tab>
-							<Tabs.Tab value="authorization">Authorization</Tabs.Tab>
-							<Tabs.Tab value="settings">Settings</Tabs.Tab>
-						</ScrollableTabsList>
+					<Tabs
+						value={tab}
+						onChange={setTab}
+						className="min-h-0 flex-1 border-t border-line"
+					>
+						<div className="flex h-[var(--hr-strip-height)] min-w-0 flex-none items-stretch bg-strip shadow-[inset_0_-1px_0_var(--color-line)]">
+							<ScrollableTabsList
+								active={tab}
+								aria-label="WebSocket request"
+								frameClassName="flex-1! px-0 shadow-none"
+								className="px-2"
+							>
+								<Tabs.Tab editor value="params">
+									<IconFilter size={14} aria-hidden />
+									Params
+								</Tabs.Tab>
+								<Tabs.Tab editor value="headers">
+									<IconListTree size={14} aria-hidden />
+									Headers
+								</Tabs.Tab>
+								<Tabs.Tab editor value="authorization">
+									<IconLock size={14} aria-hidden />
+									Authorization
+								</Tabs.Tab>
+								<Tabs.Tab editor value="settings">
+									<IconSettings size={14} aria-hidden />
+									Settings
+								</Tabs.Tab>
+							</ScrollableTabsList>
+						</div>
 
 						<div className="min-h-0 flex-1 overflow-auto p-2.5">
 							<Tabs.Panel value="params">

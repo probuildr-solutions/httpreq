@@ -237,7 +237,7 @@ export function ResponsePanel({ response, stream, loading, onStop, report }: Pro
 				<ScrollableTabsList
 					active={tab}
 					// The heading draws the rule, so the frame's own would be a second one.
-					frameClassName="flex-[0_1_auto] px-0 shadow-none @max-[620px]/workbench-pane:h-[var(--hr-strip-height)]"
+					frameClassName="flex-[0_1_auto]! px-0 shadow-none @max-[620px]/workbench-pane:h-[var(--hr-strip-height)]"
 					// Room at both ends for the curved feet of the selected tab.
 					className="px-2"
 					aria-label="Response"
@@ -302,61 +302,6 @@ export function ResponsePanel({ response, stream, loading, onStop, report }: Pro
 							className={cx('flex-none', tab !== 'body' && 'invisible')}
 						/>
 					)}
-					{/* A narrow response pane keeps the status and drops the timing and size first. */}
-					<div
-						className="flex min-w-0 flex-[0_1_auto] items-center gap-3 overflow-hidden *:flex-none @max-[420px]/workbench-pane:*:not-first:hidden @min-[620px]/workbench-pane:@max-[900px]/workbench-pane:*:not-first:hidden"
-						aria-label="Response summary"
-					>
-						<span
-							className={cx(
-								'inline-flex items-center gap-1 text-xs whitespace-nowrap tabular-nums font-semibold',
-								(grpc ? grpc.code === 0 : head.status < 400)
-									? 'text-teal-6'
-									: 'text-red-6',
-							)}
-						>
-							{grpc
-								? `gRPC ${grpc.code} ${grpc.name}`
-								: `${head.status} ${head.statusText}`}
-						</span>
-						{stream && (
-							<span className="inline-flex items-center gap-1 text-xs whitespace-nowrap tabular-nums text-dimmed">
-								<IconWaveSine size={13} />
-								Streaming
-							</span>
-						)}
-						{response && (
-							<>
-								<span className="inline-flex items-center gap-1 text-xs whitespace-nowrap tabular-nums text-dimmed">
-									<IconClock size={13} />
-									{response.durationMs} ms
-								</span>
-								<span className="inline-flex items-center gap-1 text-xs whitespace-nowrap tabular-nums text-dimmed">
-									<IconDatabase size={13} />
-									{formatBytes(response.sizeBytes)}
-								</span>
-							</>
-						)}
-					</div>
-					<span
-						className="h-4 w-px flex-none bg-line @max-[420px]/workbench-pane:hidden"
-						aria-hidden
-					/>
-					{/* Download sits at the far right, apart from the summary it acts on. */}
-					<div className="flex flex-none items-center gap-0.5 @max-[620px]/workbench-pane:pr-2">
-						{response && (
-							<Tooltip label="Download response">
-								<ActionIcon
-									variant="subtle"
-									size="sm"
-									aria-label="Download response"
-									onClick={() => saveResponse(response)}
-								>
-									<IconDownload size={15} />
-								</ActionIcon>
-							</Tooltip>
-						)}
-					</div>
 				</div>
 			</div>
 
@@ -477,6 +422,60 @@ export function ResponsePanel({ response, stream, loading, onStop, report }: Pro
 					<TestResults report={report} />
 				</Tabs.Panel>
 			)}
+
+			{/* The status bar of the response: what came back, how long and how big, and the download. */}
+			<div className="box-border flex h-7 flex-none items-center gap-2 border-t border-line bg-chrome px-2.5">
+				<div
+					className="flex min-w-0 flex-[0_1_auto] items-center gap-3 overflow-hidden *:flex-none @max-[420px]/workbench-pane:*:not-first:hidden @min-[620px]/workbench-pane:@max-[900px]/workbench-pane:*:not-first:hidden"
+					aria-label="Response summary"
+				>
+					<span
+						className={cx(
+							'inline-flex items-center gap-1 text-xs whitespace-nowrap tabular-nums font-semibold',
+							(grpc ? grpc.code === 0 : head.status < 400)
+								? 'text-teal-6'
+								: 'text-red-6',
+						)}
+					>
+						{grpc
+							? `gRPC ${grpc.code} ${grpc.name}`
+							: `${head.status} ${head.statusText}`}
+					</span>
+					{stream && (
+						<span className="inline-flex items-center gap-1 text-xs whitespace-nowrap tabular-nums text-dimmed">
+							<IconWaveSine size={13} />
+							Streaming
+						</span>
+					)}
+					{response && (
+						<>
+							<span className="inline-flex items-center gap-1 text-xs whitespace-nowrap tabular-nums text-dimmed">
+								<IconClock size={13} />
+								{response.durationMs} ms
+							</span>
+							<span className="inline-flex items-center gap-1 text-xs whitespace-nowrap tabular-nums text-dimmed">
+								<IconDatabase size={13} />
+								{formatBytes(response.sizeBytes)}
+							</span>
+						</>
+					)}
+				</div>
+				<div className="flex-1" />
+				<div className="flex flex-none items-center gap-0.5 ">
+					{response && (
+						<Tooltip label="Download response">
+							<ActionIcon
+								variant="subtle"
+								size="sm"
+								aria-label="Download response"
+								onClick={() => saveResponse(response)}
+							>
+								<IconDownload size={15} />
+							</ActionIcon>
+						</Tooltip>
+					)}
+				</div>
+			</div>
 		</Tabs>
 	);
 }

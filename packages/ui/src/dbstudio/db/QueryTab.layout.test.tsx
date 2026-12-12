@@ -149,7 +149,10 @@ describe('the query toolbar', () => {
 		// It may shrink to a minimum and truncate, but is never sized by its content.
 		expect(wrapper.className).toMatch(/min-w-20/);
 		expect(wrapper.className).not.toMatch(/flex-auto|flex-1|grow/);
-		expect(screen.getByRole('toolbar', { name: 'Query' }).className).toMatch(/overflow-x-auto/);
+		// The row never scrolls: what does not fit moves into a "More actions" menu.
+		expect(screen.getByRole('toolbar', { name: 'Query' }).parentElement?.className).toMatch(
+			/overflow-hidden/,
+		);
 	});
 
 	it('uses compact buttons that keep a label, a tooltip target and their place when running', () => {

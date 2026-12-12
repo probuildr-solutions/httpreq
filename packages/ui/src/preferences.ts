@@ -21,6 +21,8 @@ export interface WorkspacePreferences {
 	sidebarWidth: number;
 	sidePanelVisible: boolean;
 	sidePanelWidth: number;
+	/** Whether Database Studio's results panel is shown. */
+	studioResultsVisible: boolean;
 	statusBarVisible: boolean;
 	/** Whether the Headers tab lists the headers added automatically when a request is sent. */
 	generatedHeadersVisible: boolean;
@@ -37,6 +39,7 @@ interface PreferencesState extends WorkspacePreferences {
 	setSidebarWidth: (width: number) => void;
 	toggleStatusBar: () => void;
 	toggleSidePanel: () => void;
+	toggleStudioResults: () => void;
 	setSidePanelWidth: (width: number) => void;
 	setGeneratedHeadersVisible: (visible: boolean) => void;
 	setZoomLevel: (level: number) => void;
@@ -71,6 +74,7 @@ export const defaultPreferences = (): WorkspacePreferences => ({
 	statusBarVisible: true,
 	sidePanelVisible: true,
 	sidePanelWidth: DEFAULT_SIDE_PANEL_WIDTH,
+	studioResultsVisible: true,
 	generatedHeadersVisible: true,
 	zoomLevel: 0,
 	codeLanguage: DEFAULT_CODE_LANGUAGE,
@@ -125,6 +129,10 @@ export const parsePreferences = (raw: string | null): WorkspacePreferences => {
 		sidePanelWidth: isRatio(stored.sidePanelWidth)
 			? clampSidePanelWidth(stored.sidePanelWidth)
 			: defaults.sidePanelWidth,
+		studioResultsVisible:
+			typeof stored.studioResultsVisible === 'boolean'
+				? stored.studioResultsVisible
+				: defaults.studioResultsVisible,
 		generatedHeadersVisible:
 			typeof stored.generatedHeadersVisible === 'boolean'
 				? stored.generatedHeadersVisible
@@ -165,6 +173,8 @@ export const usePreferences = create<PreferencesState>((set) => ({
 	setSidebarWidth: (width) => set({ sidebarWidth: clampSidebarWidth(width) }),
 	toggleStatusBar: () => set((state) => ({ statusBarVisible: !state.statusBarVisible })),
 	toggleSidePanel: () => set((state) => ({ sidePanelVisible: !state.sidePanelVisible })),
+	toggleStudioResults: () =>
+		set((state) => ({ studioResultsVisible: !state.studioResultsVisible })),
 	setSidePanelWidth: (width) => set({ sidePanelWidth: clampSidePanelWidth(width) }),
 	setGeneratedHeadersVisible: (generatedHeadersVisible) => set({ generatedHeadersVisible }),
 	setZoomLevel: (level) => set({ zoomLevel: clampZoomLevel(level) }),
@@ -179,6 +189,7 @@ const snapshot = (state: WorkspacePreferences): WorkspacePreferences => ({
 	statusBarVisible: state.statusBarVisible,
 	sidePanelVisible: state.sidePanelVisible,
 	sidePanelWidth: state.sidePanelWidth,
+	studioResultsVisible: state.studioResultsVisible,
 	generatedHeadersVisible: state.generatedHeadersVisible,
 	zoomLevel: state.zoomLevel,
 	codeLanguage: state.codeLanguage,

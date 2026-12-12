@@ -204,7 +204,8 @@ describe('server administration', () => {
 		await screen.findByText('shop');
 		const dropSelected = () =>
 			screen.getByRole('button', { name: 'Drop selected' }) as HTMLButtonElement;
-		expect(dropSelected().disabled).toBe(true);
+		// The bulk bar floats in only once something is ticked.
+		expect(screen.queryByRole('button', { name: 'Drop selected' })).toBeNull();
 		expect(
 			(screen.getByRole('checkbox', { name: 'Select mysql' }) as HTMLInputElement).disabled,
 		).toBe(true);

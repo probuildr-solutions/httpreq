@@ -22,6 +22,17 @@ import {
 } from '@httpreq/shared';
 import { getAncestors, paramsFromUrl, urlWithParams } from '@httpreq/workspace';
 import { copyText } from '../clipboard';
+import {
+	IconBolt,
+	IconBraces,
+	IconCode,
+	IconFilter,
+	IconLink,
+	IconListDetails,
+	IconListTree,
+	IconLock,
+	IconSettings,
+} from '../icons';
 import { useCapabilities } from '../capabilities';
 import { CodeGenerationButton } from '../codegen/CodeGenerationButton';
 import { emptyMqtt, useConnectionsStore } from '../connections';
@@ -288,55 +299,84 @@ export function RequestEditor({
 			<Tabs
 				value={tab}
 				onChange={(value) => value && setEditorTab(requestId, value as EditorTab)}
-				className="min-h-0 flex-1"
+				className="min-h-0 flex-1 border-t border-line"
 			>
-				<ScrollableTabsList active={tab} aria-label="Request editor">
-					{has('protocol') && (
-						<Tabs.Tab value="protocol">{view.protocolTabLabel}</Tabs.Tab>
-					)}
-					{has('overview') && protocol === 'http' && (
-						<Tabs.Tab value="overview">Overview</Tabs.Tab>
-					)}
-					{has('params') && (
-						<Tabs.Tab value="params">
-							Params <Count value={paramCount} />
-						</Tabs.Tab>
-					)}
-					{has('body') && (
-						<Tabs.Tab value="body">
-							Body{' '}
-							{request.body.mode !== 'none' && (
-								<span className={DOT} aria-label="has body" />
-							)}
-						</Tabs.Tab>
-					)}
-					{has('headers') && (
-						<Tabs.Tab value="headers">
-							{protocol === 'grpc' ? 'Metadata' : 'Headers'}{' '}
-							<Count value={headerCount} />
-						</Tabs.Tab>
-					)}
-					{has('authorization') && (
-						<Tabs.Tab value="authorization">
-							Authorization{' '}
-							{request.auth.type !== 'none' && request.auth.type !== 'inherit' && (
-								<span className={DOT} aria-label="configured" />
-							)}
-						</Tabs.Tab>
-					)}
-					{has('scripts') && (
-						<Tabs.Tab value="scripts">
-							Scripts{' '}
-							{(request.scripts.preRequest.trim() ||
-								request.scripts.postResponse.trim() ||
-								request.scripts.tests.trim()) && (
-								<span className={DOT} aria-label="has scripts" />
-							)}
-						</Tabs.Tab>
-					)}
-					{has('sharing') && <Tabs.Tab value="sharing">Sharing</Tabs.Tab>}
-					{has('settings') && <Tabs.Tab value="settings">Settings</Tabs.Tab>}
-				</ScrollableTabsList>
+				<div className="flex h-[var(--hr-strip-height)] min-w-0 flex-none items-stretch bg-strip shadow-[inset_0_-1px_0_var(--color-line)]">
+					<ScrollableTabsList
+						active={tab}
+						aria-label="Request editor"
+						frameClassName="flex-1! px-0 shadow-none"
+						className="px-2"
+					>
+						{has('protocol') && (
+							<Tabs.Tab editor value="protocol">
+								<IconBolt size={14} aria-hidden />
+								{view.protocolTabLabel}
+							</Tabs.Tab>
+						)}
+						{has('overview') && protocol === 'http' && (
+							<Tabs.Tab editor value="overview">
+								<IconListDetails size={14} aria-hidden />
+								Overview
+							</Tabs.Tab>
+						)}
+						{has('params') && (
+							<Tabs.Tab editor value="params">
+								<IconFilter size={14} aria-hidden />
+								Params <Count value={paramCount} />
+							</Tabs.Tab>
+						)}
+						{has('body') && (
+							<Tabs.Tab editor value="body">
+								<IconBraces size={14} aria-hidden />
+								Body{' '}
+								{request.body.mode !== 'none' && (
+									<span className={DOT} aria-label="has body" />
+								)}
+							</Tabs.Tab>
+						)}
+						{has('headers') && (
+							<Tabs.Tab editor value="headers">
+								<IconListTree size={14} aria-hidden />
+								{protocol === 'grpc' ? 'Metadata' : 'Headers'}{' '}
+								<Count value={headerCount} />
+							</Tabs.Tab>
+						)}
+						{has('authorization') && (
+							<Tabs.Tab editor value="authorization">
+								<IconLock size={14} aria-hidden />
+								Authorization{' '}
+								{request.auth.type !== 'none' &&
+									request.auth.type !== 'inherit' && (
+										<span className={DOT} aria-label="configured" />
+									)}
+							</Tabs.Tab>
+						)}
+						{has('scripts') && (
+							<Tabs.Tab editor value="scripts">
+								<IconCode size={14} aria-hidden />
+								Scripts{' '}
+								{(request.scripts.preRequest.trim() ||
+									request.scripts.postResponse.trim() ||
+									request.scripts.tests.trim()) && (
+									<span className={DOT} aria-label="has scripts" />
+								)}
+							</Tabs.Tab>
+						)}
+						{has('sharing') && (
+							<Tabs.Tab editor value="sharing">
+								<IconLink size={14} aria-hidden />
+								Sharing
+							</Tabs.Tab>
+						)}
+						{has('settings') && (
+							<Tabs.Tab editor value="settings">
+								<IconSettings size={14} aria-hidden />
+								Settings
+							</Tabs.Tab>
+						)}
+					</ScrollableTabsList>
+				</div>
 
 				{has('protocol') && (
 					<Tabs.Panel

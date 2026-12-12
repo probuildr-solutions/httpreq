@@ -2,8 +2,10 @@
  * Copyright (c) 2026 Yamatri Reddy
  * SPDX-License-Identifier: GPL-3.0-only
  */
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ReactNode, Ref } from 'react';
 import { cx } from './kit';
+import { DEFAULT_SPLIT_RATIO, usePreferences } from './preferences';
+import { SplitPane } from './SplitPane';
 import { Z_LAYERS } from './zLayers';
 
 /** The CSS variable the sidebar's resize handle writes while dragging, so nothing re-renders. */
@@ -29,6 +31,12 @@ interface Props {
 	/** The sidebar is open as a slide-over (narrow windows). */
 	navbarOpen: boolean;
 	footer?: ReactNode;
+	/** A panel of its own beside or under the main area (Database Studio's results). */
+	results?: ReactNode;
+	/** Accessible name of the results panel, and the ref and busy state of its section. */
+	resultsLabel?: string;
+	resultsRef?: Ref<HTMLElement>;
+	resultsBusy?: boolean;
 	footerHeight: number;
 	children: ReactNode;
 }
@@ -54,8 +62,19 @@ export function AppShell({
 	navbarOpen,
 	footer,
 	footerHeight,
+	results,
+	resultsLabel = 'Results',
+	resultsRef,
+	resultsBusy,
 	children,
 }: Props) {
+	const position = usePreferences((state) => state.responsePosition);
+	const ratio = usePreferences((state) => state.splitRatio[state.responsePosition]);
+	const setSplitRatio = usePreferences((state) => state.setSplitRatio);
+	const mainClass = cx(
+		'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-line bg-surface',
+		!!sidePanel && sidePanelMaximized && 'md:hidden',
+	);
 	return (
 		<div className="flex h-[calc(100dvh/var(--hr-zoom,1))] min-h-0 flex-col overflow-hidden bg-titlebar">
 			{/* Above the sidebar so the menus drop down over it; below every dialog. */}
@@ -96,14 +115,40 @@ export function AppShell({
 					<div className="h-full w-[var(--sidebar-w)] min-w-0 max-w-full">{navbar}</div>
 				</aside>
 
-				<main
+				<div
 					className={cx(
-						'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-line bg-surface',
+						'flex min-h-0 min-w-0 flex-1',
 						!!sidePanel && sidePanelMaximized && 'md:hidden',
 					)}
 				>
-					{children}
-				</main>
+					<SplitPane
+						layout={position}
+						ratio={ratio}
+						defaultRatio={DEFAULT_SPLIT_RATIO[position]}
+						onRatioChange={(next) => setSplitRatio(position, next)}
+						firstId="workbench-main"
+						label="Resize the results"
+						splitterClassName="!border-0 !bg-transparent"
+						collapsed={!results}
+						first={
+							<main id="workbench-main" className={cx(mainClass, 'flex-1')}>
+								{children}
+							</main>
+						}
+						second={
+							<section
+								ref={resultsRef}
+								tabIndex={-1}
+								aria-label={resultsLabel}
+								aria-busy={resultsBusy}
+								// A size container, so the panel can follow its own width as the splitter moves.
+								className="@container/workbench-pane flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-line bg-surface outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-primary)]"
+							>
+								{results}
+							</section>
+						}
+					/>
+				</div>
 
 				{sidePanel && (
 					<aside

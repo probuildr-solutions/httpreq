@@ -35,7 +35,7 @@ export function ActivityBar({ sidebarShown, onSelect, settings }: Props) {
 		>
 			{VIEWS.map((item) => {
 				const unavailable = !isAvailable(item);
-				const active = !unavailable && sidebarShown && view === item.id;
+				const active = !unavailable && sidebarShown && item.members.includes(view);
 				return (
 					<Tooltip
 						key={item.id}
@@ -52,7 +52,9 @@ export function ActivityBar({ sidebarShown, onSelect, settings }: Props) {
 							aria-pressed={active}
 							aria-disabled={unavailable || undefined}
 							onClick={() => {
-								if (!unavailable) onSelect(item.id);
+								// Pressing the entry that is open closes the sidebar, whichever of its sections is showing.
+								if (!unavailable)
+									onSelect(item.members.includes(view) ? view : item.id);
 							}}
 						>
 							<item.icon size={22} strokeWidth={0.95} />

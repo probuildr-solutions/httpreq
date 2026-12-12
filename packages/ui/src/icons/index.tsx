@@ -301,6 +301,14 @@ export const IconFocusCentered = icon(
 	dot(8, 8, 1.5),
 );
 
+/** The API Requests Studio: curly braces around a request arrow. */
+export const IconApiStudio = icon(
+	'api-studio',
+	'M5 2.500C3.500 2.500 3.500 4.500 3.500 6S3 8 1.500 8c1.500 0 2 .5 2 2s0 3.500 1.500 3.500',
+	'M11 2.500c1.500 0 1.500 2 1.500 3.500S13 8 14.500 8c-1.500 0-2 .5-2 2s0 3.500-1.500 3.500',
+	'M6.500 8h3M8.200 6.300 9.900 8 8.200 9.700',
+);
+
 /* Network and machines. */
 export const IconServer = icon(
 	'server',
@@ -372,6 +380,8 @@ export const IconLayoutSidebarRightFilled = icon(
 	'*M10 3h3v10h-3Z',
 	'M10 2.500v11',
 );
+export const IconLayoutBottom = icon('panel-bottom-off', WINDOW, 'M2 10h12');
+export const IconLayoutBottomFilled = icon('panel-bottom-on', WINDOW, '*M3 10h10v3H3Z', 'M2 10h12');
 export const IconMaximize = icon(
 	'maximize',
 	'M2.500 6V2.500H6M10 2.500h3.500V6M13.500 10v3.500H10M6 13.500H2.500V10',

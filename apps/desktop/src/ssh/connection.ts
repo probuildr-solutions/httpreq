@@ -4,7 +4,14 @@
  */
 
 import { readFile } from 'node:fs/promises';
-import { Client, type ConnectConfig } from 'ssh2';
+import type { Client, ConnectConfig } from 'ssh2';
+import { createRequire } from 'node:module';
+
+// Loaded on first use, not at start-up: these libraries take a noticeable moment to load, and the
+// window should appear before they are needed.
+const requireModule = createRequire(import.meta.url);
+let sshModule: typeof import('ssh2') | undefined;
+const sshRuntime = () => (sshModule ??= requireModule('ssh2') as typeof import('ssh2'));
 import {
 	redactText,
 	SSH_ERROR_CODES,
@@ -189,7 +196,7 @@ export const openConnection = async (
 	approveHostKey: HostKeyApprover,
 ): Promise<OpenedConnection> => {
 	const config = await buildConfig(profile, deps);
-	const client = new Client();
+	const client = new (sshRuntime().Client)();
 	let fingerprint = '';
 	let banner = '';
 
