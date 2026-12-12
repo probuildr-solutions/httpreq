@@ -382,6 +382,12 @@ export const IconLayoutSidebarRightFilled = icon(
 );
 export const IconLayoutBottom = icon('panel-bottom-off', WINDOW, 'M2 10h12');
 export const IconLayoutBottomFilled = icon('panel-bottom-on', WINDOW, '*M3 10h10v3H3Z', 'M2 10h12');
+export const IconSliders = icon(
+	'sliders',
+	'M2 5h5.500M11.500 5H14M2 11h2.500M8.500 11H14',
+	circle(9.5, 5, 2),
+	circle(6.5, 11, 2),
+);
 export const IconMaximize = icon(
 	'maximize',
 	'M2.500 6V2.500H6M10 2.500h3.500V6M13.500 10v3.500H10M6 13.500H2.500V10',

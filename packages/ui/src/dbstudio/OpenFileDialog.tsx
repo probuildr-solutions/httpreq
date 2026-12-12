@@ -52,19 +52,16 @@ export function OpenFileDialog() {
 	const canQuery = small && manager.available && SCRIPT_EXTENSIONS.has(extension || 'sql');
 
 	/** Closes this dialog and continues in the dialog for executing or importing the same file. */
-	const handOff = (kind: 'script' | 'import') => {
+	const handOff = () => {
 		const chosen = { token: pending.token, name: pending.name, size: pending.size };
 		api.cancelPending();
-		openAdminDialog(
-			kind === 'script'
-				? {
-						kind: 'script',
-						profileId,
-						file: chosen,
-						database: database.trim() || undefined,
-					}
-				: { kind: 'import', profileId, file: chosen },
-		);
+		openAdminDialog({
+			kind: 'import',
+			profileId,
+			file: chosen,
+			database: database.trim() || undefined,
+			schema: schema.trim() || undefined,
+		});
 	};
 
 	const openInQuery = async () => {
@@ -189,7 +186,7 @@ export function OpenFileDialog() {
 								? 'Run the file against a connection, statement by statement, in the background'
 								: 'Only .sql files can be executed'
 						}
-						onClick={() => handOff('script')}
+						onClick={handOff}
 					>
 						Execute file…
 					</Button>
@@ -208,7 +205,7 @@ export function OpenFileDialog() {
 									? 'Load the rows or documents of the file into a table or collection'
 									: 'Import reads SQL, CSV, JSON, NDJSON and BSON files'
 						}
-						onClick={() => handOff(extension === 'sql' ? 'script' : 'import')}
+						onClick={handOff}
 					>
 						Import into database…
 					</Button>

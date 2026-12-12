@@ -465,13 +465,15 @@ Menu.Divider = () => (
 /* Modal                                                                                         */
 /* -------------------------------------------------------------------------------------------- */
 
-const MODAL_WIDTH = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' } as const;
+const MODAL_WIDTH = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-2xl', xl: 'max-w-4xl' } as const;
 
 /** Props of the dialog shell; `AppModal` adds the header, body and footer. */
 export interface ModalRootProps {
 	opened: boolean;
 	onClose: () => void;
 	size?: keyof typeof MODAL_WIDTH;
+	/** Fills the window, whatever the size. */
+	maximized?: boolean;
 	centered?: boolean;
 	zIndex?: number;
 	closeOnEscape?: boolean;
@@ -489,6 +491,7 @@ export function Modal({
 	opened,
 	onClose,
 	size = 'md',
+	maximized = false,
 	zIndex = 200,
 	closeOnEscape = true,
 	closeOnClickOutside = true,
@@ -523,7 +526,7 @@ export function Modal({
 			const target =
 				dialog.querySelector<HTMLElement>('[data-autofocus]') ??
 				dialog.querySelector<HTMLElement>(
-					'input:not([type=hidden]), textarea, select, button:not([aria-label=Close])',
+					'input:not([type=hidden]), textarea, select, button:not([aria-label=Close]):not([data-window-control])',
 				) ??
 				dialog;
 			target.focus();
@@ -550,8 +553,8 @@ export function Modal({
 						ref={refs.setFloating}
 						{...getFloatingProps()}
 						className={cx(
-							'flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-md border border-line bg-surface shadow-popup outline-none',
-							MODAL_WIDTH[size],
+							'flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-popup outline-none',
+							maximized ? 'h-full' : MODAL_WIDTH[size],
 						)}
 					>
 						{children}

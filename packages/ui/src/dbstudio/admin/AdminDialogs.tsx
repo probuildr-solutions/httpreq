@@ -20,7 +20,7 @@ import { useDbManager } from '../db/useDbManager';
 import { closeAdminDialog, useAdminDialog } from './dialogStore';
 import { RunStatementsDialog } from './RunStatementsDialog';
 import { CreateDatabaseDialog, DatabaseOperationsDialog } from './server/DatabaseDialogs';
-import { ExportDialog, ImportDialog, ScriptDialog } from '../tasks/TransferDialogs';
+import { ExportDialog, ImportDialog } from '../tasks/TransferDialogs';
 
 /** Draws whichever dialog the explorer's menus asked for. */
 export function AdminDialogs() {
@@ -55,14 +55,13 @@ export function AdminDialogs() {
 		return <ExportDialog profileId={dialog.profileId} source={dialog.source} />;
 	if (dialog.kind === 'import')
 		return (
-			<ImportDialog profileId={dialog.profileId} target={dialog.target} file={dialog.file} />
-		);
-	if (dialog.kind === 'script')
-		return (
-			<ScriptDialog
+			<ImportDialog
 				profileId={dialog.profileId}
+				target={dialog.target}
 				file={dialog.file}
+				format={dialog.format}
 				database={dialog.database}
+				schema={dialog.schema}
 			/>
 		);
 	return <PromptDialog key={dialog.title} dialog={dialog} />;

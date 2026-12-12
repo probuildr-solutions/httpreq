@@ -40,12 +40,18 @@ const FORMAT_LABEL: Record<string, string> = {
 	bson: 'BSON (MongoDB dump)',
 };
 
+/** The import list names SQL for what it does there: run a script, not write INSERTs. */
+const IMPORT_LABEL: Record<string, string> = { ...FORMAT_LABEL, sql: 'SQL (.sql script)' };
+
 const DELIMITERS = [
 	{ value: ',', label: 'Comma ( , )' },
 	{ value: ';', label: 'Semicolon ( ; )' },
 	{ value: '\t', label: 'Tab' },
 	{ value: '|', label: 'Pipe ( | )' },
 ];
+
+/** What the import dialog reads: rows and documents, or an SQL script to run. */
+export type ImportFileType = DbImportFormat | 'sql';
 
 const started = (message: string) => {
 	notifications.show({ color: 'teal', message, autoClose: 4000 });
@@ -210,35 +216,47 @@ export function ExportDialog({
 	);
 }
 
-const formatOf = (name: string): DbImportFormat | null => {
+const formatOf = (name: string): ImportFileType | null => {
 	const ext = name.toLowerCase().split('.').pop();
 	if (ext === 'csv' || ext === 'tsv' || ext === 'txt') return 'csv';
 	if (ext === 'ndjson' || ext === 'jsonl') return 'ndjson';
 	if (ext === 'json') return 'json';
 	if (ext === 'bson') return 'bson';
+	if (ext === 'sql') return 'sql';
 	return null;
 };
 
-/** Choose a file, a target and how to handle errors, then start an import as a background task. */
+/**
+ * The one way in for every import: choose a file, a target and how to handle errors, then start a
+ * background task. Rows and documents go into a table or collection; an SQL file is run against the
+ * server, streamed statement by statement and never loaded whole.
+ */
 export function ImportDialog({
 	profileId: initialProfile,
 	target: initialTarget,
 	file: initialFile,
+	format: initialFormat,
+	database: initialDatabase,
+	schema: initialSchema,
 }: {
 	profileId: string | null;
 	target?: { database?: string; schema?: string; name: string };
 	file?: { token: string; name: string; size: number };
+	/** The file type the dialog starts on, before a file is chosen. */
+	format?: ImportFileType;
+	database?: string;
+	schema?: string;
 }) {
 	const manager = useDbManager();
 	const studio = useDbStudio();
 	const profiles = useProfiles((s) => s.profiles);
 	const [profileId, setProfileId] = useState<string | null>(initialProfile);
 	const [file, setFile] = useState(initialFile ?? null);
-	const [format, setFormat] = useState<DbImportFormat>(
-		formatOf(initialFile?.name ?? '') ?? 'csv',
+	const [chosenFormat, setFormat] = useState<ImportFileType>(
+		formatOf(initialFile?.name ?? '') ?? initialFormat ?? 'csv',
 	);
-	const [database, setDatabase] = useState(initialTarget?.database ?? '');
-	const [schema, setSchema] = useState(initialTarget?.schema ?? '');
+	const [database, setDatabase] = useState(initialTarget?.database ?? initialDatabase ?? '');
+	const [schema, setSchema] = useState(initialTarget?.schema ?? initialSchema ?? '');
 	const [name, setName] = useState(initialTarget?.name ?? '');
 	const [databases, setDatabases] = useState<string[]>([]);
 	const [schemas, setSchemas] = useState<string[]>([]);
@@ -252,13 +270,25 @@ export function ImportDialog({
 	const [nullToken, setNullToken] = useState('');
 	const [emptyAsNull, setEmptyAsNull] = useState(false);
 	const [saveRejects, setSaveRejects] = useState(true);
+	const [scriptOnError, setScriptOnError] = useState<'stop' | 'continue'>('stop');
+	const [chosenCommit, setCommit] = useState<'none' | 'batch' | 'single'>('batch');
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	const profile = profiles.find((p) => p.id === profileId);
 	const engine = profile?.settings.engine ?? 'mysql';
 	const caps = capabilitiesOf(engine);
-	const formats = caps.importFormats.filter((f): f is DbImportFormat => f !== 'sql');
+	const formats = caps.importFormats as ImportFileType[];
+	// Without a file, a type this engine cannot read gives way to one it can.
+	const format =
+		file || formats.includes(chosenFormat) ? chosenFormat : (formats[0] ?? chosenFormat);
+	const script = format === 'sql';
+	const mysql = engine === 'mysql';
+	// Committing in batches is MySQL's for now.
+	const commit = !mysql && chosenCommit === 'batch' ? 'none' : chosenCommit;
+	const connections = script
+		? profiles.filter((p) => capabilitiesOf(p.settings.engine).importFormats.includes('sql'))
+		: profiles;
 	const hasSchemas = layoutOf(engine).schemas;
 	const mongo = engine === 'mongodb';
 	const { listMeta } = manager;
@@ -321,12 +351,10 @@ export function ImportDialog({
 	};
 
 	const valid =
-		!!profileId &&
+		!!profile &&
 		!!file &&
-		database !== '' &&
-		name.trim() !== '' &&
-		(!hasSchemas || schema !== '') &&
-		formats.includes(format);
+		formats.includes(format) &&
+		(script || (database !== '' && name.trim() !== '' && (!hasSchemas || schema !== '')));
 	const batchHint = useMemo(
 		() =>
 			transaction === 'all'
@@ -337,8 +365,37 @@ export function ImportDialog({
 		[transaction],
 	);
 
+	const startScript = async () => {
+		if (!manager.db || !profileId || !file) return;
+		setBusy(true);
+		setError(null);
+		const request: DbScriptTaskRequest = {
+			connectionId: profileId,
+			taskId: newTaskId(),
+			fileToken: file.token,
+			dialect: engine as 'mysql' | 'postgresql',
+			onError: scriptOnError,
+			transaction: commit,
+			...(mysql && database.trim() ? { database: database.trim() } : {}),
+		};
+		try {
+			if (!(await manager.connect(profileId)))
+				throw new Error('Could not connect to the database.');
+			const result = await manager.db.startScriptTask(request);
+			if (result.started) {
+				rememberTaskRequest(request.taskId, 'script', request);
+				closeAdminDialog();
+				started(`Running ${file.name}.`);
+			} else setBusy(false);
+		} catch (e) {
+			setError(e instanceof Error ? e.message : String(e));
+			setBusy(false);
+		}
+	};
+
 	const start = async () => {
 		if (!manager.db || !profileId || !file) return;
+		if (format === 'sql') return startScript();
 		setBusy(true);
 		setError(null);
 		const request: DbImportRequest = {
@@ -394,7 +451,7 @@ export function ImportDialog({
 		<AppModal
 			opened
 			onClose={closeAdminDialog}
-			title={`Import into ${mongo ? 'a collection' : 'a table'}`}
+			title="Import a file"
 			size="lg"
 			footer={
 				<>
@@ -411,18 +468,37 @@ export function ImportDialog({
 				<div className="flex items-end gap-2">
 					<div className="min-w-0 flex-1">
 						<div className="mb-1 text-sm font-medium">File</div>
-						<div className="truncate rounded-sm border border-line px-2 py-1.5 text-sm">
+						{/* It reads as a file field, so pressing it opens the picker too. */}
+						<button
+							type="button"
+							className="block w-full cursor-pointer truncate rounded-sm border border-line px-2 py-1.5 text-left text-sm outline-none hover:bg-hover focus-visible:border-primary"
+							onClick={() => void choose()}
+						>
 							{file ? `${file.name} · ${formatSize(file.size)}` : 'No file chosen'}
-						</div>
+						</button>
 					</div>
 					<Button size="xs" variant="light" onClick={() => void choose()}>
 						Choose…
 					</Button>
 				</div>
 				<Select
+					label="File type"
+					value={formats.includes(format) ? format : null}
+					placeholder="Choose"
+					data={formats.map((f) => ({ value: f, label: IMPORT_LABEL[f] ?? f }))}
+					onChange={(v) => v && setFormat(v as ImportFileType)}
+				/>
+				{file && !formats.includes(format) && (
+					<Alert color="yellow">
+						This connection cannot import {IMPORT_LABEL[format] ?? format} files. Choose
+						another connection or file.
+					</Alert>
+				)}
+				<Select
 					label="Connection"
-					value={profileId}
-					data={profiles.map((p) => ({ value: p.id, label: p.name }))}
+					placeholder="Choose"
+					value={connections.some((p) => p.id === profileId) ? profileId : null}
+					data={connections.map((p) => ({ value: p.id, label: p.name }))}
 					onChange={(v) => {
 						setProfileId(v);
 						setDatabase('');
@@ -430,220 +506,7 @@ export function ImportDialog({
 						setName('');
 					}}
 				/>
-				<div className="grid grid-cols-3 gap-2">
-					<Select
-						label="Database"
-						placeholder="Choose"
-						value={database || null}
-						data={databases.map((d) => ({ value: d, label: d }))}
-						onChange={(v) => {
-							setDatabase(v ?? '');
-							setSchema('');
-							setName(initialTarget?.name ?? '');
-						}}
-					/>
-					{hasSchemas ? (
-						<Select
-							label="Schema"
-							placeholder="Choose"
-							value={schema || null}
-							data={schemas.map((d) => ({ value: d, label: d }))}
-							onChange={(v) => setSchema(v ?? '')}
-						/>
-					) : (
-						<div />
-					)}
-					{mongo ? (
-						<TextInput
-							label="Collection"
-							value={name}
-							onChange={(e) => setName(e.target.value)}
-						/>
-					) : (
-						<Select
-							label="Table"
-							placeholder="Choose"
-							value={name || null}
-							data={tables.map((d) => ({ value: d, label: d }))}
-							onChange={(v) => setName(v ?? '')}
-						/>
-					)}
-				</div>
-				<div className="grid grid-cols-2 gap-2">
-					<Select
-						label="File format"
-						value={format}
-						data={formats.map((f) => ({ value: f, label: FORMAT_LABEL[f] ?? f }))}
-						onChange={(v) => v && setFormat(v as DbImportFormat)}
-					/>
-					<Select
-						label="Existing rows"
-						value={mode}
-						data={[
-							{ value: 'append', label: 'Keep them; add the new rows' },
-							{ value: 'truncate', label: 'Delete them first' },
-						]}
-						onChange={(v) => v && setMode(v as 'append' | 'truncate')}
-					/>
-				</div>
-				{format === 'csv' && (
-					<div className="grid grid-cols-2 gap-2">
-						<Select
-							label="Delimiter"
-							value={delimiter}
-							data={[{ value: '', label: 'Detect from the file' }, ...DELIMITERS]}
-							onChange={(v) => setDelimiter(v ?? '')}
-						/>
-						<TextInput
-							label="Text that means NULL"
-							placeholder="for example NULL or \N"
-							value={nullToken}
-							onChange={(e) => setNullToken(e.target.value)}
-						/>
-						<Checkbox
-							label="First line holds the column names"
-							checked={header}
-							onChange={(e) => setHeader(e.currentTarget.checked)}
-						/>
-						<Checkbox
-							label="Treat empty text as NULL"
-							checked={emptyAsNull}
-							onChange={(e) => setEmptyAsNull(e.currentTarget.checked)}
-						/>
-					</div>
-				)}
-				<div className="grid grid-cols-2 gap-2">
-					<NumberInput
-						label={mongo ? 'Documents per batch' : 'Rows per batch'}
-						min={1}
-						max={50000}
-						value={batch}
-						onChange={setBatch}
-					/>
-					<Select
-						label="When a record fails"
-						value={onError}
-						data={[
-							{ value: 'stop', label: 'Stop the import' },
-							{ value: 'skip', label: 'Skip it and carry on' },
-						]}
-						onChange={(v) => v && setOnError(v as 'stop' | 'skip')}
-					/>
-				</div>
-				{!mongo && (
-					<Select
-						label="Transactions"
-						description={batchHint}
-						value={transaction}
-						data={[
-							{ value: 'batch', label: 'One per batch' },
-							{ value: 'all', label: 'One for the whole import' },
-							{ value: 'none', label: 'None' },
-						]}
-						onChange={(v) => v && setTransaction(v as 'none' | 'batch' | 'all')}
-					/>
-				)}
-				<Checkbox
-					label="Save rejected records to a file beside the original"
-					checked={saveRejects}
-					onChange={(e) => setSaveRejects(e.currentTarget.checked)}
-				/>
-				<Text size="xs" className="text-dimmed">
-					The file is read in pieces and written in batches on its own connection, so its
-					size does not matter and you can keep working.
-				</Text>
-				{error && <Alert color="red">{error}</Alert>}
-			</div>
-		</AppModal>
-	);
-}
-
-/** Run an SQL file as a background task: streamed statement by statement, never loaded whole. */
-export function ScriptDialog({
-	profileId: initialProfile,
-	file,
-	database: initialDatabase,
-}: {
-	profileId: string | null;
-	file: { token: string; name: string; size: number };
-	database?: string;
-}) {
-	const manager = useDbManager();
-	const profiles = useProfiles((s) => s.profiles).filter((p) =>
-		['mysql', 'postgresql'].includes(p.settings.engine),
-	);
-	const [profileId, setProfileId] = useState<string | null>(initialProfile);
-	const [onError, setOnError] = useState<'stop' | 'continue'>('stop');
-	const [chosenTransaction, setTransaction] = useState<'none' | 'batch' | 'single'>('batch');
-	const [database, setDatabase] = useState(initialDatabase ?? '');
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-	const profile = profiles.find((p) => p.id === profileId);
-	const mysql = profile?.settings.engine === 'mysql';
-	// Committing in batches is MySQL's for now.
-	const transaction = !mysql && chosenTransaction === 'batch' ? 'none' : chosenTransaction;
-
-	const start = async () => {
-		if (!manager.db || !profile) return;
-		setBusy(true);
-		const request: DbScriptTaskRequest = {
-			connectionId: profile.id,
-			taskId: newTaskId(),
-			fileToken: file.token,
-			dialect: profile.settings.engine as 'mysql' | 'postgresql',
-			onError,
-			transaction,
-			...(mysql && database.trim() ? { database: database.trim() } : {}),
-		};
-		try {
-			if (!(await manager.connect(profile.id)))
-				throw new Error('Could not connect to the database.');
-			const result = await manager.db.startScriptTask(request);
-			if (result.started) {
-				rememberTaskRequest(request.taskId, 'script', request);
-				closeAdminDialog();
-				started(`Running ${file.name}.`);
-			}
-		} catch (e) {
-			setError(e instanceof Error ? e.message : String(e));
-		} finally {
-			setBusy(false);
-		}
-	};
-
-	return (
-		<AppModal
-			opened
-			onClose={closeAdminDialog}
-			title={`Import ${file.name}`}
-			footer={
-				<>
-					<Button size="xs" variant="subtle" onClick={closeAdminDialog}>
-						Cancel
-					</Button>
-					<Button
-						size="xs"
-						loading={busy}
-						disabled={!profile}
-						onClick={() => void start()}
-					>
-						Import
-					</Button>
-				</>
-			}
-		>
-			<div className="flex flex-col gap-3">
-				<Text size="sm">
-					{formatSize(file.size)} of SQL, read and run one statement at a time. Nothing is
-					loaded into an editor.
-				</Text>
-				<Select
-					label="Connection"
-					value={profileId}
-					data={profiles.map((p) => ({ value: p.id, label: p.name }))}
-					onChange={setProfileId}
-				/>
-				{mysql && (
+				{script && mysql && (
 					<TextInput
 						label="Database"
 						description="Used unless the file chooses one with USE, as mysqldump --databases does. Created if it does not exist."
@@ -652,34 +515,165 @@ export function ScriptDialog({
 						onChange={(event) => setDatabase(event.target.value)}
 					/>
 				)}
-				<Select
-					label="When a statement fails"
-					value={onError}
-					data={[
-						{ value: 'stop', label: 'Stop' },
-						{ value: 'continue', label: 'Carry on with the next one' },
-					]}
-					onChange={(v) => v && setOnError(v as 'stop' | 'continue')}
-				/>
-				<Select
-					label="Commit"
-					description={
-						transaction === 'single'
-							? 'Row changes are rolled back if a statement fails. MySQL commits table changes (CREATE, DROP, ALTER) at once regardless.'
-							: transaction === 'batch'
-								? 'Fastest. A stopped or failed import can be resumed from the last commit.'
-								: mysql
-									? 'Slower for many small statements. Can be resumed after any statement.'
-									: 'Each statement is committed as it runs.'
-					}
-					value={transaction}
-					data={[
-						...(mysql ? [{ value: 'batch', label: 'Every few megabytes' }] : []),
-						{ value: 'none', label: 'After each statement' },
-						{ value: 'single', label: 'One transaction for the whole file' },
-					]}
-					onChange={(v) => v && setTransaction(v as 'none' | 'batch' | 'single')}
-				/>
+				{script && (
+					<>
+						<Select
+							label="When a statement fails"
+							value={scriptOnError}
+							data={[
+								{ value: 'stop', label: 'Stop' },
+								{ value: 'continue', label: 'Carry on with the next one' },
+							]}
+							onChange={(v) => v && setScriptOnError(v as 'stop' | 'continue')}
+						/>
+						<Select
+							label="Commit"
+							description={
+								commit === 'single'
+									? 'Row changes are rolled back if a statement fails. MySQL commits table changes (CREATE, DROP, ALTER) at once regardless.'
+									: commit === 'batch'
+										? 'Fastest. A stopped or failed import can be resumed from the last commit.'
+										: mysql
+											? 'Slower for many small statements. Can be resumed after any statement.'
+											: 'Each statement is committed as it runs.'
+							}
+							value={commit}
+							data={[
+								...(mysql
+									? [{ value: 'batch', label: 'Every few megabytes' }]
+									: []),
+								{ value: 'none', label: 'After each statement' },
+								{ value: 'single', label: 'One transaction for the whole file' },
+							]}
+							onChange={(v) => v && setCommit(v as 'none' | 'batch' | 'single')}
+						/>
+						<Text size="xs" className="text-dimmed">
+							The file is read and run one statement at a time in the background, so
+							its size does not matter and you can keep working.
+						</Text>
+					</>
+				)}
+				{!script && (
+					<>
+						<div className="grid grid-cols-3 gap-2">
+							<Select
+								label="Database"
+								placeholder="Choose"
+								value={database || null}
+								data={databases.map((d) => ({ value: d, label: d }))}
+								onChange={(v) => {
+									setDatabase(v ?? '');
+									setSchema('');
+									setName(initialTarget?.name ?? '');
+								}}
+							/>
+							{hasSchemas ? (
+								<Select
+									label="Schema"
+									placeholder="Choose"
+									value={schema || null}
+									data={schemas.map((d) => ({ value: d, label: d }))}
+									onChange={(v) => setSchema(v ?? '')}
+								/>
+							) : (
+								<div />
+							)}
+							{mongo ? (
+								<TextInput
+									label="Collection"
+									value={name}
+									onChange={(e) => setName(e.target.value)}
+								/>
+							) : (
+								<Select
+									label="Table"
+									placeholder="Choose"
+									value={name || null}
+									data={tables.map((d) => ({ value: d, label: d }))}
+									onChange={(v) => setName(v ?? '')}
+								/>
+							)}
+						</div>
+						<Select
+							label="Existing rows"
+							value={mode}
+							data={[
+								{ value: 'append', label: 'Keep them; add the new rows' },
+								{ value: 'truncate', label: 'Delete them first' },
+							]}
+							onChange={(v) => v && setMode(v as 'append' | 'truncate')}
+						/>
+						{format === 'csv' && (
+							<div className="grid grid-cols-2 gap-2">
+								<Select
+									label="Delimiter"
+									value={delimiter}
+									data={[
+										{ value: '', label: 'Detect from the file' },
+										...DELIMITERS,
+									]}
+									onChange={(v) => setDelimiter(v ?? '')}
+								/>
+								<TextInput
+									label="Text that means NULL"
+									placeholder="for example NULL or \N"
+									value={nullToken}
+									onChange={(e) => setNullToken(e.target.value)}
+								/>
+								<Checkbox
+									label="First line holds the column names"
+									checked={header}
+									onChange={(e) => setHeader(e.currentTarget.checked)}
+								/>
+								<Checkbox
+									label="Treat empty text as NULL"
+									checked={emptyAsNull}
+									onChange={(e) => setEmptyAsNull(e.currentTarget.checked)}
+								/>
+							</div>
+						)}
+						<div className="grid grid-cols-2 gap-2">
+							<NumberInput
+								label={mongo ? 'Documents per batch' : 'Rows per batch'}
+								min={1}
+								max={50000}
+								value={batch}
+								onChange={setBatch}
+							/>
+							<Select
+								label="When a record fails"
+								value={onError}
+								data={[
+									{ value: 'stop', label: 'Stop the import' },
+									{ value: 'skip', label: 'Skip it and carry on' },
+								]}
+								onChange={(v) => v && setOnError(v as 'stop' | 'skip')}
+							/>
+						</div>
+						{!mongo && (
+							<Select
+								label="Transactions"
+								description={batchHint}
+								value={transaction}
+								data={[
+									{ value: 'batch', label: 'One per batch' },
+									{ value: 'all', label: 'One for the whole import' },
+									{ value: 'none', label: 'None' },
+								]}
+								onChange={(v) => v && setTransaction(v as 'none' | 'batch' | 'all')}
+							/>
+						)}
+						<Checkbox
+							label="Save rejected records to a file beside the original"
+							checked={saveRejects}
+							onChange={(e) => setSaveRejects(e.currentTarget.checked)}
+						/>
+						<Text size="xs" className="text-dimmed">
+							The file is read in pieces and written in batches on its own connection,
+							so its size does not matter and you can keep working.
+						</Text>
+					</>
+				)}
 				{error && <Alert color="red">{error}</Alert>}
 			</div>
 		</AppModal>

@@ -62,7 +62,7 @@ export function ExportDialog() {
 			opened={opened}
 			onClose={closeExportDialog}
 			title={`Export ${subject}`}
-			size="lg"
+			size="md"
 			footer={
 				<>
 					<Button variant="default" onClick={closeExportDialog}>

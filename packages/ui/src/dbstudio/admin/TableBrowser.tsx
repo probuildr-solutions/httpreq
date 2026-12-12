@@ -62,6 +62,8 @@ import {
 	rowsToJson,
 	rowsToTsv,
 } from './cellValue';
+import { DateTimeCellEditor } from './DateTimeCellEditor';
+import { temporalKind } from './dateTime';
 import { DataGrid, type GridCellView } from './DataGrid';
 import {
 	buildChangeStatements,
@@ -369,6 +371,14 @@ export function TableBrowser({ id }: { id: string }) {
 		} else stage(row, column, value, empty ? 'NULL' : text);
 		setEditing(null);
 		return true;
+	};
+
+	const editingKind = editing ? temporalKind(columns[editing.column]?.type ?? '') : null;
+
+	/** Commits the open editor and, after Tab, moves to the next column. */
+	const finishEdit = (text: string, next: boolean) => {
+		if (!editing || !commitEdit(text, editing.row, editing.column) || !next) return;
+		setActive({ row: editing.row, column: Math.min(columns.length - 1, editing.column + 1) });
 	};
 
 	const setSpecial = (row: number, column: number, kind: 'null' | 'default') => {
@@ -785,11 +795,21 @@ export function TableBrowser({ id }: { id: string }) {
 									? {
 											row: editing.row,
 											column: editing.column,
-											node: (
+											node: editingKind ? (
+												<DateTimeCellEditor
+													key={`${editing.row}:${editing.column}`}
+													kind={editingKind}
+													initial={editing.text}
+													onCommit={(text, then) =>
+														finishEdit(text, then === 'next')
+													}
+													onCancel={() => setEditing(null)}
+												/>
+											) : (
 												<input
 													autoFocus
 													aria-label="Cell value"
-													className="h-5 w-full min-w-0 rounded-xs border border-primary bg-surface px-1 text-xs outline-none"
+													className="h-full w-full min-w-0 border-2 border-primary bg-surface px-1.5 text-xs outline-none"
 													defaultValue={editing.text}
 													onKeyDown={(event) => {
 														event.stopPropagation();
@@ -803,20 +823,10 @@ export function TableBrowser({ id }: { id: string }) {
 															setEditing(null);
 														else if (event.key === 'Tab') {
 															event.preventDefault();
-															if (
-																commitEdit(
-																	event.currentTarget.value,
-																	editing.row,
-																	editing.column,
-																)
-															)
-																setActive({
-																	row: editing.row,
-																	column: Math.min(
-																		columns.length - 1,
-																		editing.column + 1,
-																	),
-																});
+															finishEdit(
+																event.currentTarget.value,
+																true,
+															);
 														}
 													}}
 													onBlur={(event) => {

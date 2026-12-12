@@ -375,9 +375,9 @@ export function TableOperations({ id }: { id: string }) {
 					</div>
 					<Radio.Group value={copyWhat} onChange={(v) => setField('copyWhat', v)}>
 						<div className="flex flex-col gap-1">
-							<Radio size="xs" value="structure" label="Structure only" />
-							<Radio size="xs" value="both" label="Structure and data" />
-							<Radio size="xs" value="data" label="Data only" />
+							<Radio value="structure" label="Structure only" />
+							<Radio value="both" label="Structure and data" />
+							<Radio value="data" label="Data only" />
 						</div>
 					</Radio.Group>
 					<Checkbox

@@ -19,7 +19,6 @@ import { useExplorerActions } from './explorerActions';
 import { useAdmin } from '../admin/adminStore';
 import { showOpenTable } from '../admin/tableSections';
 import { useStudioStore } from '../studioStore';
-import { useDbStudio } from '../useDbStudio';
 import { openAdminDialog } from '../admin/dialogStore';
 import { useDbManager } from './useDbManager';
 
@@ -433,18 +432,15 @@ function RowMenuItems({ row, onDefinition, onRemove }: RowMenuProps) {
 	const profile = useProfiles((state) => state.profiles.find((p) => p.id === row.profileId));
 	const engine = profile?.settings.engine ?? 'mysql';
 	const can = actions.capabilities(row);
-	const { pickFile } = useDbStudio();
-	/** Picks a .sql file and opens the import dialog for this server or database. */
-	const importSql = async () => {
-		const file = await pickFile();
-		if (file)
-			openAdminDialog({
-				kind: 'script',
-				profileId: row.profileId,
-				file,
-				database: row.database,
-			});
-	};
+	/** The import dialog, already set to SQL, for this server or database. */
+	const importSql = () =>
+		openAdminDialog({
+			kind: 'import',
+			profileId: row.profileId,
+			format: 'sql',
+			database: row.database,
+			schema: row.schema,
+		});
 	const isTable = row.kind === 'table';
 	const isView = row.kind === 'view';
 	const mongo = engine === 'mongodb';
@@ -482,9 +478,7 @@ function RowMenuItems({ row, onDefinition, onRemove }: RowMenuProps) {
 									<Menu.Item onClick={() => actions.createDatabase(row)}>
 										New database…
 									</Menu.Item>
-									<Menu.Item onClick={() => void importSql()}>
-										Import SQL file…
-									</Menu.Item>
+									<Menu.Item onClick={importSql}>Import SQL file…</Menu.Item>
 									<Menu.Divider />
 								</>
 							)}
@@ -559,9 +553,7 @@ function RowMenuItems({ row, onDefinition, onRemove }: RowMenuProps) {
 							Show relationships
 						</Menu.Item>
 					)}
-					{relational && (
-						<Menu.Item onClick={() => void importSql()}>Import SQL file…</Menu.Item>
-					)}
+					{relational && <Menu.Item onClick={importSql}>Import SQL file…</Menu.Item>}
 					{can.supportsImport && (
 						<Menu.Item onClick={() => actions.importData(row)}>
 							Import a file…
