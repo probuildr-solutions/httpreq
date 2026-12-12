@@ -3,27 +3,26 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 import {
-	FloatingPortal,
-	autoUpdate,
-	flip,
-	offset,
-	shift,
-	size as sizeMiddleware,
-	useDismiss,
-	useFloating,
-	useInteractions,
-	useRole,
-} from '@floating-ui/react';
+	Combobox,
+	ComboboxInput,
+	ComboboxOption,
+	ComboboxOptions,
+	Listbox,
+	ListboxButton,
+	ListboxOption,
+	ListboxOptions,
+	Popover,
+	PopoverButton,
+	PopoverPanel,
+} from '@headlessui/react';
 import {
 	Fragment,
 	forwardRef,
-	useEffect,
 	useId,
 	useMemo,
 	useRef,
 	useState,
 	type ComponentPropsWithoutRef,
-	type KeyboardEvent,
 	type ReactNode,
 } from 'react';
 import { IconCheck, IconChevronDown, IconX } from '../icons';
@@ -46,84 +45,29 @@ export type SelectData = Array<string | SelectOption>;
 const normalize = (data: SelectData): SelectOption[] =>
 	data.map((entry) => (typeof entry === 'string' ? { value: entry, label: entry } : entry));
 
-/** The popup shared by every combobox: positioned under its anchor and as wide as it. */
-function useListbox(open: boolean, onClose: () => void, minWidth?: number) {
-	const floating = useFloating({
-		transform: false,
-		open,
-		onOpenChange: (next) => !next && onClose(),
-		placement: 'bottom-start',
-		whileElementsMounted: autoUpdate,
-		middleware: [
-			offset(4),
-			flip(),
-			shift({ padding: 6 }),
-			sizeMiddleware({
-				apply({ rects, elements, availableHeight }) {
-					Object.assign(elements.floating.style, {
-						minWidth: `${Math.max(rects.reference.width, minWidth ?? 0)}px`,
-						maxHeight: `${Math.min(availableHeight - 8, 280)}px`,
-					});
-				},
-			}),
-		],
-	});
-	const interactions = useInteractions([
-		useDismiss(floating.context),
-		useRole(floating.context, { role: 'listbox' }),
-	]);
-	return { ...floating, ...interactions };
-}
+/*
+ * The dropdowns are Headless UI's: `Listbox` for a plain list, `Combobox` in a `Popover` for a
+ * searchable one, and `Combobox` for suggestions. Their popups are never modal, so a list opened
+ * inside a dialog leaves the dialog to manage focus.
+ */
+const ANCHOR = { to: 'bottom start', gap: 4, padding: 6 } as const;
 
-/** One row of a listbox. */
-function OptionRow({
-	option,
-	selected,
-	active,
-	check,
-	indent,
-	id,
-	render,
-	onPick,
-	onHover,
-}: {
-	option: SelectOption;
-	selected: boolean;
-	active: boolean;
-	check: boolean;
-	/** Listed under a group heading, so set in from it. */
-	indent?: boolean;
-	id: string;
-	render?: (option: SelectOption) => ReactNode;
-	onPick: () => void;
-	onHover: () => void;
-}) {
-	return (
-		<div
-			id={id}
-			role="option"
-			aria-selected={selected}
-			aria-disabled={option.disabled || undefined}
-			data-active={active || undefined}
-			// Holding focus on mousedown keeps it in the input of an autocomplete.
-			onMouseDown={(event) => event.preventDefault()}
-			onClick={() => !option.disabled && onPick()}
-			onMouseEnter={onHover}
-			className={cx(
-				'flex cursor-pointer items-center gap-2 rounded-xs py-1.5 pr-2.5 text-sm',
-				indent ? 'pl-6' : 'pl-2.5',
-				active && 'bg-hover',
-				selected && 'bg-primary-soft text-primary-text',
-				option.disabled && 'pointer-events-none opacity-50',
-			)}
-		>
-			<span className="min-w-0 flex-1 truncate">
-				{render ? render(option) : option.label}
-			</span>
-			{check && selected && <IconCheck size={14} aria-hidden className="shrink-0" />}
-		</div>
+const PANEL =
+	'z-[1000] rounded-sm border border-line bg-surface shadow-popup outline-none [--anchor-max-height:280px]';
+
+/** At least as wide as the control it hangs from. */
+const popupWidth = (anchor: '--button-width' | '--input-width', menuWidth?: number) => ({
+	minWidth: menuWidth ? `max(var(${anchor}), ${menuWidth}px)` : `var(${anchor})`,
+});
+
+/** One row of a list; Headless UI marks it with the data attributes styled here. */
+const rowClass = (indent?: boolean) =>
+	cx(
+		'flex cursor-pointer items-center gap-2 rounded-xs py-1.5 pr-2.5 text-sm',
+		indent ? 'pl-6' : 'pl-2.5',
+		'data-[focus]:bg-hover data-[selected]:bg-primary-soft data-[selected]:text-primary-text',
+		'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
 	);
-}
 
 interface ComboboxFieldProps {
 	label?: ReactNode;
@@ -155,6 +99,26 @@ export interface SelectProps
 	triggerStyle?: ComponentPropsWithoutRef<'button'>['style'];
 }
 
+/** The rows of a list, with a heading where a new group starts. */
+function Rows({
+	options,
+	render,
+}: {
+	options: SelectOption[];
+	render: (option: SelectOption) => ReactNode;
+}) {
+	return options.map((option, index) => (
+		<Fragment key={option.value}>
+			{option.group && option.group !== options[index - 1]?.group && (
+				<div role="presentation" className="px-2.5 pt-1.5 pb-0.5 text-sm font-semibold">
+					{option.group}
+				</div>
+			)}
+			{render(option)}
+		</Fragment>
+	));
+}
+
 /** A drop-down list for choosing one value from a fixed set. Arrow keys move; Enter picks. */
 export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select(
 	{
@@ -183,10 +147,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
 ) {
 	const all = useMemo(() => normalize(data), [data]);
 	const selected = all.find((option) => option.value === value);
-	const [open, setOpen] = useState(false);
-	const [active, setActive] = useState(0);
 	const [query, setQuery] = useState('');
-	const search = useRef<HTMLInputElement>(null);
 	// What is listed: everything, or what the search box matches.
 	const options = useMemo(() => {
 		const needle = query.trim().toLowerCase();
@@ -198,46 +159,65 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
 				)
 			: all;
 	}, [all, query]);
-	const listId = useId();
 	const generated = useId();
 	const buttonId = id ?? generated;
-	const box = useListbox(open, () => setOpen(false), menuWidth);
+	const clear = clearable && !!selected && !disabled;
 
-	useEffect(() => {
-		if (!open) return;
-		setQuery('');
-		if (searchable) search.current?.focus();
-	}, [open, searchable]);
-
-	const pick = (option: SelectOption) => {
-		onChange(option.value);
-		setOpen(false);
+	const trigger = {
+		...props,
+		ref,
+		id: buttonId,
+		role: 'combobox',
+		'aria-haspopup': 'listbox' as const,
+		'aria-invalid': error ? true : undefined,
+		disabled,
+		style: triggerStyle,
+		className: cx(
+			'flex w-full items-center gap-1.5 text-left outline-none',
+			controlSize(size, variant),
+			inputFrame(variant, !!error, size),
+			'focus-visible:border-primary',
+			disabled && 'opacity-60',
+			inputClassName,
+		),
 	};
-
-	const onKeyDown = (event: KeyboardEvent) => {
-		// Typing into the search box must not pick with the space bar.
-		if (event.key === ' ' && (event.target as HTMLElement).tagName === 'INPUT') return;
-		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-			event.preventDefault();
-			if (!open) {
-				setActive(
-					Math.max(
-						0,
-						options.findIndex((option) => option.value === value),
-					),
-				);
-				setOpen(true);
-				return;
-			}
-			if (options.length === 0) return;
-			const step = event.key === 'ArrowDown' ? 1 : -1;
-			setActive((index) => (index + step + options.length) % options.length);
-		} else if ((event.key === 'Enter' || event.key === ' ') && open) {
-			event.preventDefault();
-			const option = options[active];
-			if (option && !option.disabled) pick(option);
-		}
-	};
+	const face = (
+		<>
+			<span className={cx('min-w-0 flex-1 truncate', !selected && 'text-placeholder')}>
+				{selected ? selected.label : placeholder}
+			</span>
+			{clear ? (
+				// Room for the clear button, which sits over the trigger rather than inside it.
+				<span aria-hidden className="w-3.5 shrink-0" />
+			) : (
+				<IconChevronDown
+					size={size === 'toolbar' ? 13 : 14}
+					aria-hidden
+					className="shrink-0 text-dimmed"
+				/>
+			)}
+		</>
+	);
+	const content = (option: SelectOption) => (
+		<>
+			<span className="min-w-0 flex-1 truncate">
+				{renderOption ? renderOption(option) : option.label}
+			</span>
+			{withCheckIcon && option.value === value && (
+				<IconCheck size={14} aria-hidden className="shrink-0" />
+			)}
+		</>
+	);
+	const clearButton = clear && (
+		<button
+			type="button"
+			aria-label="Clear"
+			className="absolute top-1/2 right-2 flex -translate-y-1/2 text-dimmed hover:text-fg"
+			onClick={() => onChange(null)}
+		>
+			<IconX size={13} aria-hidden />
+		</button>
+	);
 
 	return (
 		<InputWrapper
@@ -247,131 +227,96 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
 			labelProps={{ htmlFor: buttonId }}
 			className={className}
 		>
-			<div className="relative flex">
-				<button
-					ref={(node) => {
-						box.refs.setReference(node);
-						if (typeof ref === 'function') ref(node);
-						else if (ref) ref.current = node;
-					}}
-					id={buttonId}
-					type="button"
-					role="combobox"
-					aria-haspopup="listbox"
-					aria-expanded={open}
-					aria-controls={open ? listId : undefined}
-					aria-activedescendant={open ? `${listId}-${active}` : undefined}
-					aria-invalid={error ? true : undefined}
-					disabled={disabled}
-					{...box.getReferenceProps({
-						...props,
-						onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
-							props.onClick?.(event);
-							setActive(
-								Math.max(
-									0,
-									options.findIndex((o) => o.value === value),
-								),
-							);
-							setOpen((current) => !current);
-						},
-						onKeyDown,
-					})}
-					style={triggerStyle}
-					className={cx(
-						'flex w-full items-center gap-1.5 text-left outline-none',
-						controlSize(size, variant),
-						inputFrame(variant, !!error, size),
-						'focus-visible:border-primary',
-						disabled && 'opacity-60',
-						inputClassName,
-					)}
-				>
-					<span
-						className={cx('min-w-0 flex-1 truncate', !selected && 'text-placeholder')}
+			{searchable ? (
+				<Popover className="relative flex">
+					<PopoverButton {...trigger}>{face}</PopoverButton>
+					{clearButton}
+					<PopoverPanel
+						anchor={ANCHOR}
+						focus
+						style={popupWidth('--button-width', menuWidth)}
+						className={cx(PANEL, 'flex flex-col overflow-hidden!')}
 					>
-						{selected ? selected.label : placeholder}
-					</span>
-					{clearable && selected && !disabled ? (
-						<span
-							role="button"
-							aria-label="Clear"
-							className="flex shrink-0 text-dimmed hover:text-fg"
-							onMouseDown={(event) => event.preventDefault()}
-							onClick={(event) => {
-								event.stopPropagation();
-								onChange(null);
-							}}
-						>
-							<IconX size={13} aria-hidden />
-						</span>
-					) : (
-						<IconChevronDown
-							size={size === 'toolbar' ? 13 : 14}
-							aria-hidden
-							className="shrink-0 text-dimmed"
-						/>
-					)}
-				</button>
-			</div>
-			{open && (
-				<FloatingPortal>
-					<div
-						ref={box.refs.setFloating}
-						id={listId}
-						style={box.floatingStyles}
-						{...box.getFloatingProps()}
-						className="z-[1000] animate-pop overflow-y-auto rounded-sm border border-line bg-surface p-1 shadow-popup"
-					>
-						{searchable && (
-							<div className="sticky -top-1 z-10 -mx-1 -mt-1 mb-1 border-b border-line bg-surface p-1.5">
-								<input
-									ref={search}
-									type="text"
-									role="searchbox"
-									aria-label="Search"
-									aria-controls={listId}
-									placeholder="Search"
-									autoComplete="off"
-									spellCheck={false}
-									value={query}
-									onChange={(event) => {
-										setQuery(event.target.value);
-										setActive(0);
-									}}
-									onKeyDown={onKeyDown}
-									className="h-6 w-full rounded-xs border border-line bg-field px-2 text-xs outline-none placeholder:text-placeholder focus:border-primary"
-								/>
-							</div>
+						{({ close }) => (
+							<Combobox
+								immediate
+								value={selected ?? null}
+								by="value"
+								onChange={(option: SelectOption | null) => {
+									if (!option) return;
+									onChange(option.value);
+									close();
+								}}
+							>
+								<div className="border-b border-line p-1.5">
+									<ComboboxInput
+										autoFocus
+										aria-label="Search"
+										placeholder="Search"
+										autoComplete="off"
+										spellCheck={false}
+										value={query}
+										onChange={(event) => setQuery(event.target.value)}
+										onKeyDown={(event) => {
+											// One press closes the whole popup, not just the list in it.
+											if (event.key !== 'Escape') return;
+											event.preventDefault();
+											event.stopPropagation();
+											close();
+										}}
+										onBlur={() => setQuery('')}
+										className="h-6 w-full rounded-xs border border-line bg-field px-2 text-xs outline-none placeholder:text-placeholder focus:border-primary"
+									/>
+								</div>
+								<ComboboxOptions static className="min-h-0 overflow-y-auto p-1">
+									{options.length === 0 && (
+										<div className="px-2.5 py-2 text-xs text-dimmed">
+											Nothing matches.
+										</div>
+									)}
+									<Rows
+										options={options}
+										render={(option) => (
+											<ComboboxOption
+												value={option}
+												disabled={option.disabled}
+												className={rowClass(!!option.group)}
+											>
+												{content(option)}
+											</ComboboxOption>
+										)}
+									/>
+								</ComboboxOptions>
+							</Combobox>
 						)}
-						{options.length === 0 && (
-							<div className="px-2.5 py-2 text-xs text-dimmed">Nothing matches.</div>
-						)}
-						{options.map((option, index) => (
-							<Fragment key={option.value}>
-								{option.group && option.group !== options[index - 1]?.group && (
-									<div
-										role="presentation"
-										className="px-2.5 pt-1.5 pb-0.5 text-sm font-semibold"
-									>
-										{option.group}
-									</div>
-								)}
-								<OptionRow
-									id={`${listId}-${index}`}
-									option={option}
-									selected={option.value === value}
-									active={index === active}
-									check={withCheckIcon}
-									indent={!!option.group}
-									render={renderOption}
-									onPick={() => pick(option)}
-									onHover={() => setActive(index)}
-								/>
-							</Fragment>
-						))}
+					</PopoverPanel>
+				</Popover>
+			) : (
+				<Listbox value={value} onChange={onChange} disabled={disabled}>
+					<div className="relative flex">
+						<ListboxButton {...trigger}>{face}</ListboxButton>
+						{clearButton}
 					</div>
-				</FloatingPortal>
+					<ListboxOptions
+						anchor={ANCHOR}
+						modal={false}
+						style={popupWidth('--button-width', menuWidth)}
+						className={cx(PANEL, 'overflow-y-auto p-1')}
+					>
+						<Rows
+							options={options}
+							render={(option) => (
+								<ListboxOption
+									value={option.value}
+									disabled={option.disabled}
+									className={rowClass(!!option.group)}
+								>
+									{content(option)}
+								</ListboxOption>
+							)}
+						/>
+					</ListboxOptions>
+				</Listbox>
 			)}
 		</InputWrapper>
 	);
@@ -407,103 +352,49 @@ export const Autocomplete = forwardRef<HTMLInputElement, AutocompleteProps>(func
 	},
 	ref,
 ) {
-	const [open, setOpen] = useState(false);
-	const [active, setActive] = useState(0);
-	const listId = useId();
-	const box = useListbox(open, () => setOpen(false), menuWidth);
-
 	const suggestions = useMemo(() => {
 		const needle = value.trim().toLowerCase();
 		return data
 			.filter((entry) => entry.toLowerCase().includes(needle) && entry !== value)
-			.slice(0, limit)
-			.map((entry) => ({ value: entry, label: entry }));
+			.slice(0, limit);
 	}, [data, value, limit]);
-
-	useEffect(() => setActive(0), [value]);
-	const visible = open && suggestions.length > 0;
-
-	const pick = (entry: string) => {
-		onChange(entry);
-		setOpen(false);
-	};
 
 	return (
 		<InputWrapper label={label} description={description} error={error} className={className}>
-			<div
-				ref={box.refs.setReference}
-				className={cx(
-					'flex items-center',
-					controlSize(size, variant),
-					inputFrame(variant, !!error),
-				)}
+			<Combobox
+				immediate
+				value={value}
+				onChange={(next: string | null) => next !== null && onChange(next)}
 			>
-				<input
+				{/* The frame is the input itself, so the list lines up with the whole field. */}
+				<ComboboxInput
 					ref={ref}
-					role="combobox"
-					aria-autocomplete="list"
-					aria-expanded={visible}
-					aria-controls={visible ? listId : undefined}
 					autoComplete="off"
 					{...props}
 					value={value}
-					onChange={(event) => {
-						onChange(event.currentTarget.value);
-						setOpen(true);
-					}}
-					onFocus={(event) => {
-						props.onFocus?.(event);
-						setOpen(true);
-					}}
-					onKeyDown={(event) => {
-						props.onKeyDown?.(event);
-						if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-							event.preventDefault();
-							setOpen(true);
-							const step = event.key === 'ArrowDown' ? 1 : -1;
-							const count = suggestions.length || 1;
-							setActive((index) => (index + step + count) % count);
-						} else if (event.key === 'Enter' && visible) {
-							event.preventDefault();
-							pick(suggestions[active]!.value);
-						} else if (event.key === 'Escape') {
-							setOpen(false);
-						}
-					}}
-					onBlur={(event) => {
-						props.onBlur?.(event);
-						setOpen(false);
-					}}
+					onChange={(event) => onChange(event.currentTarget.value)}
 					className={cx(
-						'min-w-0 flex-1 border-0 bg-transparent text-inherit outline-none',
+						'w-full min-w-0 outline-none',
+						controlSize(size, variant),
+						inputFrame(variant, !!error),
 						inputClassName,
 					)}
 				/>
-			</div>
-			{visible && (
-				<FloatingPortal>
-					<div
-						ref={box.refs.setFloating}
-						id={listId}
-						style={box.floatingStyles}
-						{...box.getFloatingProps()}
-						className="z-[1000] animate-pop overflow-y-auto rounded-sm border border-line bg-surface p-1 shadow-popup"
+				{suggestions.length > 0 && (
+					<ComboboxOptions
+						anchor={ANCHOR}
+						modal={false}
+						style={popupWidth('--input-width', menuWidth)}
+						className={cx(PANEL, 'overflow-y-auto p-1')}
 					>
-						{suggestions.map((option, index) => (
-							<OptionRow
-								key={option.value}
-								id={`${listId}-${index}`}
-								option={option}
-								selected={false}
-								active={index === active}
-								check={false}
-								onPick={() => pick(option.value)}
-								onHover={() => setActive(index)}
-							/>
+						{suggestions.map((entry) => (
+							<ComboboxOption key={entry} value={entry} className={rowClass()}>
+								<span className="min-w-0 flex-1 truncate">{entry}</span>
+							</ComboboxOption>
 						))}
-					</div>
-				</FloatingPortal>
-			)}
+					</ComboboxOptions>
+				)}
+			</Combobox>
 		</InputWrapper>
 	);
 });

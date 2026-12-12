@@ -166,11 +166,15 @@ export function DataGrid({
 							aria-selected={isActive}
 							data-column={index}
 							className={cx(
-								'flex flex-none items-center overflow-hidden border-r border-line/60 px-2 text-xs whitespace-nowrap',
+								'flex flex-none items-center overflow-hidden border-r border-line/60 text-xs whitespace-nowrap',
+								// An editor covers the whole cell and draws its own frame.
+								!editing && 'px-2',
 								cell.numeric && 'justify-end tabular-nums',
 								cell.isNull && 'text-dimmed italic',
 								cell.edited && 'bg-warning-soft font-medium',
-								isActive && 'outline outline-2 -outline-offset-2 outline-primary',
+								isActive &&
+									!editing &&
+									'outline outline-2 -outline-offset-2 outline-primary',
 							)}
 							style={{ width: widths[index] }}
 							onClick={(event) => onCellClick(row, index, event)}

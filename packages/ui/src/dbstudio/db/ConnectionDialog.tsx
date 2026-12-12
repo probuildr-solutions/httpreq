@@ -328,9 +328,9 @@ export function ConnectionDialog() {
 					<TextInput
 						className="min-w-0 flex-1"
 						label="User"
-						description={
-							form.engine === 'redis' ? 'Empty for the default user' : undefined
-						}
+						// A placeholder, not a description: a line above one box of the pair would push it
+						// below the other.
+						placeholder={form.engine === 'redis' ? 'Empty for the default user' : ''}
 						autoComplete="off"
 						value={form.username}
 						onChange={(e) => update({ username: e.target.value })}
@@ -367,6 +367,7 @@ export function ConnectionDialog() {
 						<TextInput
 							className="min-w-0 flex-1"
 							label="Auth source"
+							descriptionBelow
 							description="Where the user is defined; admin when empty"
 							value={form.options.authSource ?? ''}
 							onChange={(e) => setOption('authSource', e.target.value)}

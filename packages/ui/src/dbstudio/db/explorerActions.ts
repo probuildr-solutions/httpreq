@@ -506,6 +506,8 @@ export function useExplorerActions(): ExplorerActions {
 				openAdminDialog({
 					kind: 'import',
 					profileId: row.profileId,
+					database: row.database,
+					schema: row.schema,
 					target:
 						row.kind === 'table'
 							? {
