@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
+import { collationOptions } from './collationOptions';
 import { useMemo, useState } from 'react';
 import {
 	MYSQL_ENGINES,
@@ -87,12 +88,7 @@ export function TableOperations({ id }: { id: string }) {
 
 	const collations = useServerRows(profileId, pg ? null : readQuery('mysql', 'collations'));
 	const collationData =
-		collations.state === 'ready'
-			? collations.rows.map((r) => {
-					const value = textOf(collations.columns, r, 'name');
-					return { value, label: value };
-				})
-			: [];
+		collations.state === 'ready' ? collationOptions(collations.columns, collations.rows) : [];
 
 	// The databases (schemas, for PostgreSQL) a table can be moved or copied to.
 	const targets = useServerRows(
@@ -333,6 +329,7 @@ export function TableOperations({ id }: { id: string }) {
 								label="Collation"
 								placeholder={info?.('collation') || 'Unchanged'}
 								clearable
+								searchable
 								data={collationData}
 								value={collationValue}
 								onChange={(v) => setField('collation', v)}

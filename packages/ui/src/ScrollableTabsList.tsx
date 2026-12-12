@@ -28,15 +28,8 @@ const prefersReducedMotion = () =>
 	typeof window.matchMedia === 'function' &&
 	window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** The fade over whichever edge has more tabs behind it. */
-const FADE = {
-	end: '[mask-image:linear-gradient(to_right,#000_calc(100%-40px),transparent)]',
-	start: '[mask-image:linear-gradient(to_left,#000_calc(100%-40px),transparent)]',
-	both: '[mask-image:linear-gradient(to_right,transparent,#000_40px,#000_calc(100%-40px),transparent)]',
-} as const;
-
 const SCROLL_BUTTON =
-	'absolute top-0 bottom-0.5 grid w-[22px] place-items-center border-0 bg-transparent p-0 text-dimmed hover:text-fg';
+	'mx-1 my-auto grid size-6 flex-none place-items-center rounded-full border border-line bg-surface p-0 text-dimmed transition-colors hover:bg-chrome-hover hover:text-fg disabled:pointer-events-none disabled:border-transparent disabled:bg-transparent disabled:opacity-30';
 
 /**
  * A tab list that never wraps or squeezes its tabs: when the pane is too narrow it scrolls
@@ -142,50 +135,45 @@ export function ScrollableTabsList({
 		});
 	};
 
-	const fade =
-		edges.start && edges.end ? FADE.both : edges.end ? FADE.end : edges.start ? FADE.start : '';
-
 	return (
 		<div
 			className={cx(
-				'relative flex min-w-0 flex-none px-1.5 shadow-[inset_0_-2px_0_var(--color-line)]',
+				'relative flex min-w-0 flex-none shadow-[inset_0_-2px_0_var(--color-line)]',
 				frameClassName,
 			)}
 		>
+			{/* Fixed beside the tabs, as in the outer tab strip: they disable at either end. */}
+			<button
+				type="button"
+				className={SCROLL_BUTTON}
+				aria-label="Scroll tabs left"
+				disabled={!edges.start}
+				onClick={() => scrollPage(-1)}
+			>
+				<IconChevronLeft size={14} />
+			</button>
 			<Tabs.List
 				ref={listRef}
+				// Tabs that slide under an arrow fade out instead of being cut off square.
+				data-fade-start={edges.start || undefined}
+				data-fade-end={edges.end || undefined}
 				className={cx(
-					'no-scrollbar min-w-0 flex-auto flex-nowrap overflow-x-auto overflow-y-hidden overscroll-x-contain',
-					fade,
+					'hr-tab-viewport no-scrollbar min-w-0 flex-auto flex-nowrap overflow-x-auto overflow-y-hidden overscroll-x-contain',
 					className,
 				)}
 				{...props}
 			>
 				{children}
 			</Tabs.List>
-			{/* Pointer-only affordances: keyboard users already reach every tab with the arrow keys. */}
-			{edges.start && (
-				<button
-					type="button"
-					className={cx(SCROLL_BUTTON, 'left-0')}
-					tabIndex={-1}
-					aria-hidden
-					onClick={() => scrollPage(-1)}
-				>
-					<IconChevronLeft size={14} />
-				</button>
-			)}
-			{edges.end && (
-				<button
-					type="button"
-					className={cx(SCROLL_BUTTON, 'right-0')}
-					tabIndex={-1}
-					aria-hidden
-					onClick={() => scrollPage(1)}
-				>
-					<IconChevronRight size={14} />
-				</button>
-			)}
+			<button
+				type="button"
+				className={SCROLL_BUTTON}
+				aria-label="Scroll tabs right"
+				disabled={!edges.end}
+				onClick={() => scrollPage(1)}
+			>
+				<IconChevronRight size={14} />
+			</button>
 		</div>
 	);
 }

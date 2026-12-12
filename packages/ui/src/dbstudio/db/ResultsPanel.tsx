@@ -58,7 +58,7 @@ export function ResultsPanel({ tab }: { tab: QueryTab }) {
 				<TabBar
 					label="Results"
 					noun="results"
-					className="h-8"
+					className="h-[var(--hr-strip-height)]"
 					activeId={String(run.index)}
 					onSelect={(id) => manager.setResult(tab.id, Number(id))}
 					items={tab.runs.map((item) => ({
@@ -158,7 +158,7 @@ function ResultTab({
 function ResultHeader({ run }: { run: StatementRun }) {
 	const state = runState(run);
 	return (
-		<div className="flex h-7 flex-none items-center gap-2 border-b border-line/60 px-3 text-xs">
+		<div className="box-border flex h-8 flex-none items-center gap-2 border-b border-line px-3 text-xs">
 			<StateIcon state={state} />
 			<span className="flex-none font-medium">{runTitle(run)}</span>
 			<span className="min-w-0 flex-1 truncate font-mono text-dimmed" title={run.sql}>

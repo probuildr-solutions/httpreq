@@ -3,7 +3,14 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import mqtt, { type IClientOptions, type MqttClient } from 'mqtt';
+import type { IClientOptions, MqttClient } from 'mqtt';
+import { createRequire } from 'node:module';
+
+// Loaded on first use, not at start-up: these libraries take a noticeable moment to load, and the
+// window should appear before they are needed.
+const requireModule = createRequire(import.meta.url);
+let mqttModule: typeof import('mqtt') | undefined;
+const mqttRuntime = () => (mqttModule ??= requireModule('mqtt') as typeof import('mqtt'));
 import {
 	AppError,
 	isMqttQos,
@@ -272,7 +279,7 @@ export class MqttManager {
 		return new Promise<void>((resolve, reject) => {
 			let client: MqttClient;
 			try {
-				client = mqtt.connect(prepared.url, options);
+				client = mqttRuntime().connect(prepared.url, options);
 			} catch (cause) {
 				status('disconnected');
 				reject(new AppError('INVALID_REQUEST', describeMqttError(cause as Error)));

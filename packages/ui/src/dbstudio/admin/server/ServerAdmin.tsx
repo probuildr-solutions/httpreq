@@ -18,7 +18,7 @@ import {
 	type Icon,
 } from '../../../icons';
 import { CLOUD_LABEL, serverActions, type ServerAction } from '@httpreq/db-admin';
-import { Alert, Badge, Tabs, Text, Tooltip } from '../../../kit';
+import { Alert, Badge, ScrollStrip, Tabs, Text, Tooltip } from '../../../kit';
 import { useProfiles } from '../../db/profiles';
 import { patchAdmin, useAdmin } from '../adminStore';
 import { ServerOverview } from './ServerOverview';
@@ -187,14 +187,14 @@ export function ServerAdmin({ id }: { id: string }) {
 				}
 				className="min-h-0 flex-1"
 			>
-				<Tabs.List className="hr-db-nav flex-none overflow-x-auto">
+				<ScrollStrip as={Tabs.List} frameClassName="hr-db-nav">
 					{sections.map((s) => (
 						<Tabs.Tab editor key={s.id} value={s.id}>
 							<s.icon size={14} />
 							{s.label}
 						</Tabs.Tab>
 					))}
-				</Tabs.List>
+				</ScrollStrip>
 				<Tabs.Panel value={section.id} className="flex min-h-0 flex-1 flex-col">
 					<h2 className="hr-db-title">{section.label}</h2>
 					{section.render(props)}

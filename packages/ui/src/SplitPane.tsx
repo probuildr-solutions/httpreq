@@ -11,6 +11,7 @@ import {
 	type PointerEvent,
 	type ReactNode,
 } from 'react';
+import { cx } from './kit';
 import { clampRatio, type ResponsePosition } from './preferences';
 
 interface Props {
@@ -23,6 +24,10 @@ interface Props {
 	second: ReactNode;
 	firstId: string;
 	label: string;
+	/** Replaces the ruled bar's look, for a splitter that only separates two panels. */
+	splitterClassName?: string;
+	/** Hides the second pane and the splitter; the first fills the space. Nothing remounts. */
+	collapsed?: boolean;
 }
 
 const KEYBOARD_STEP = 0.02;
@@ -61,6 +66,8 @@ export function SplitPane({
 	second,
 	firstId,
 	label,
+	splitterClassName,
+	collapsed,
 }: Props) {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const splitterRef = useRef<HTMLDivElement>(null);
@@ -162,12 +169,12 @@ export function SplitPane({
 			data-layout={layout}
 			style={{ '--split-ratio': ratio } as CSSProperties}
 		>
-			<div className={FIRST_PANE}>{first}</div>
+			<div className={cx(FIRST_PANE, collapsed && 'flex-1! basis-auto!')}>{first}</div>
 			<div
 				ref={splitterRef}
 				role="separator"
 				tabIndex={0}
-				className={SPLITTER}
+				className={cx(SPLITTER, splitterClassName, collapsed && 'hidden')}
 				data-axis={horizontal ? 'column' : 'row'}
 				aria-label={label}
 				aria-controls={firstId}
@@ -185,7 +192,7 @@ export function SplitPane({
 				onDoubleClick={() => commit(defaultRatio)}
 				onKeyDown={onKeyDown}
 			/>
-			<div className={SECOND_PANE}>{second}</div>
+			<div className={cx(SECOND_PANE, collapsed && 'hidden')}>{second}</div>
 		</div>
 	);
 }

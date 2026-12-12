@@ -93,7 +93,7 @@ describe('the query toolbar while a statement runs', () => {
 		expect(run.hasAttribute('disabled')).toBe(false);
 		expect(stop.hasAttribute('disabled')).toBe(true);
 		// a fixed-height strip that cannot wrap
-		expect(bar.className).toMatch(/\bh-9\b/);
+		expect(bar.parentElement?.className).toMatch(/\bh-9\b/);
 		expect(bar.className).not.toMatch(/flex-wrap/);
 
 		act(() => patchQuery(id, { running: true }));

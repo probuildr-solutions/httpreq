@@ -64,7 +64,8 @@ export interface RequestTabsProps {
 	onClose: (id: string) => void;
 	/** Closes several tabs as one operation (a single unsaved-changes prompt covers them all). */
 	onCloseMany?: (ids: string[]) => void;
-	onNew: () => void;
+	/** Shows the "new" button when given. */
+	onNew?: () => void;
 	onMove: (id: string, toIndex: number) => void;
 	newShortcut?: string;
 	closeShortcut?: string;
@@ -319,14 +320,17 @@ export const RequestTabs = memo(function RequestTabs({
 				title="Scroll to previous tabs"
 				disabled={!edges.previous}
 				onClick={() => scrollPage(-1)}
-				className="h-auto! min-h-0 w-7 flex-[0_0_28px] rounded-none"
+				className="mx-1 my-auto size-6! min-h-0 flex-[0_0_24px] rounded-full! border border-line bg-surface"
 			>
 				<IconChevronLeft size={15} />
 			</ActionIcon>
 
 			<div
 				ref={viewportRef}
-				className="no-scrollbar relative min-w-0 flex-[0_1_auto] overflow-x-auto overflow-y-hidden overscroll-x-contain"
+				// Tabs that slide under an arrow fade out instead of being cut off square.
+				data-fade-start={edges.previous || undefined}
+				data-fade-end={edges.next || undefined}
+				className="hr-tab-viewport no-scrollbar relative min-w-0 flex-[0_1_auto] overflow-x-auto overflow-y-hidden overscroll-x-contain"
 			>
 				<div
 					ref={listRef}
@@ -369,23 +373,25 @@ export const RequestTabs = memo(function RequestTabs({
 				title="Scroll to next tabs"
 				disabled={!edges.next}
 				onClick={() => scrollPage(1)}
-				className="h-auto! min-h-0 w-7 flex-[0_0_28px] rounded-none"
+				className="mx-1 my-auto size-6! min-h-0 flex-[0_0_24px] rounded-full! border border-line bg-surface"
 			>
 				<IconChevronRight size={15} />
 			</ActionIcon>
 
-			<Tooltip label={newShortcut ? `New request (${newShortcut})` : 'New request'}>
-				<ActionIcon
-					variant="subtle"
-					color="gray"
-					aria-label="New request"
-					aria-keyshortcuts={newShortcut}
-					onClick={onNew}
-					className="h-auto! min-h-0 w-7 flex-[0_0_28px] rounded-none"
-				>
-					<IconPlus size={16} />
-				</ActionIcon>
-			</Tooltip>
+			{onNew && (
+				<Tooltip label={newShortcut ? `New request (${newShortcut})` : 'New request'}>
+					<ActionIcon
+						variant="subtle"
+						color="gray"
+						aria-label="New request"
+						aria-keyshortcuts={newShortcut}
+						onClick={onNew}
+						className="mx-1 my-auto size-6! min-h-0 flex-[0_0_24px] rounded-full! border border-line bg-surface"
+					>
+						<IconPlus size={16} />
+					</ActionIcon>
+				</Tooltip>
+			)}
 
 			<Menu position="bottom-end" width={280}>
 				<Menu.Target>
@@ -394,7 +400,7 @@ export const RequestTabs = memo(function RequestTabs({
 						color="gray"
 						aria-label="Show all open requests"
 						title="Show all open requests"
-						className="h-auto! min-h-0 w-7 flex-[0_0_28px] rounded-none"
+						className="mx-1 my-auto size-6! min-h-0 flex-[0_0_24px] rounded-full! border border-line bg-surface"
 					>
 						<IconChevronDown size={15} />
 					</ActionIcon>

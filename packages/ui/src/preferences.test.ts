@@ -29,6 +29,7 @@ describe('parsePreferences', () => {
 			sidebarWidth: 560,
 			sidePanelVisible: true,
 			sidePanelWidth: 360,
+			studioResultsVisible: true,
 			statusBarVisible: false,
 			generatedHeadersVisible: false,
 			zoomLevel: 0,

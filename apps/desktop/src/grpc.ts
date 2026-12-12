@@ -3,7 +3,15 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import * as grpc from '@grpc/grpc-js';
+import type * as grpc from '@grpc/grpc-js';
+import { createRequire } from 'node:module';
+
+// Loaded on first use, not at start-up: these libraries take a noticeable moment to load, and the
+// window should appear before they are needed.
+const requireModule = createRequire(import.meta.url);
+let grpcModule: typeof import('@grpc/grpc-js') | undefined;
+const grpcRuntime = () =>
+	(grpcModule ??= requireModule('@grpc/grpc-js') as typeof import('@grpc/grpc-js'));
 import { decodeMessage, encodeMessage, loadProtoRoot, resolveMethod } from '@httpreq/api-client';
 import {
 	AppError,
@@ -141,7 +149,7 @@ export class GrpcCallManager {
 		const request = encodeMessage(method.requestType, prepared.message);
 
 		const credentials = prepared.tls
-			? grpc.credentials.createSsl(
+			? grpcRuntime().credentials.createSsl(
 					null,
 					null,
 					null,
@@ -149,15 +157,15 @@ export class GrpcCallManager {
 						? undefined
 						: { rejectUnauthorized: false, checkServerIdentity: () => undefined },
 				)
-			: grpc.credentials.createInsecure();
+			: grpcRuntime().credentials.createInsecure();
 		const limit =
 			prepared.maxResponseBytes > 0 ? prepared.maxResponseBytes : DEFAULT_MAX_RECEIVE;
-		const client = new grpc.Client(prepared.target, credentials, {
+		const client = new (grpcRuntime().Client)(prepared.target, credentials, {
 			'grpc.max_receive_message_length': limit,
 			'grpc.primary_user_agent': 'httpreq',
 		});
 
-		const metadata = new grpc.Metadata();
+		const metadata = new (grpcRuntime().Metadata)();
 		for (const [name, value] of Object.entries(prepared.metadata)) metadata.add(name, value);
 		const options: grpc.CallOptions =
 			prepared.deadlineMs > 0 ? { deadline: Date.now() + prepared.deadlineMs } : {};
@@ -185,7 +193,7 @@ export class GrpcCallManager {
 						messages.push(JSON.stringify(decodeMessage(method.responseType, chunk)));
 					}
 				} catch {
-					code = grpc.status.INTERNAL;
+					code = grpcRuntime().status.INTERNAL;
 					details = 'The response could not be decoded with the given .proto definition.';
 				}
 				resolve({
@@ -232,7 +240,7 @@ export class GrpcCallManager {
 					);
 				}
 			} catch (cause) {
-				finish({ code: grpc.status.INTERNAL, details: (cause as Error).message });
+				finish({ code: grpcRuntime().status.INTERNAL, details: (cause as Error).message });
 				return;
 			}
 			active.on('metadata', (received: grpc.Metadata) => {

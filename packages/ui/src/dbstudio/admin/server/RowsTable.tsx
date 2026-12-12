@@ -130,25 +130,6 @@ export function RowsTable({
 			<div className="min-h-0 flex-1 overflow-auto px-3 pb-3">
 				{top}
 				<div className="flex flex-wrap items-center gap-2 py-3">
-					{bulk && (
-						<div className="flex items-stretch overflow-hidden rounded-sm border border-line">
-							<Checkbox
-								label="Check all"
-								className="items-center border-r border-line px-3 py-1"
-								checked={allTicked}
-								disabled={selectable.length === 0}
-								onChange={(event) => tick(selectable, event.currentTarget.checked)}
-							/>
-							<button
-								type="button"
-								className="border-0 bg-transparent hover:bg-hover px-4 text-xs font-medium disabled:opacity-50"
-								disabled={bulk.disabled || chosen.length === 0}
-								onClick={() => ready && bulk.onRun(chosen, ready.columns)}
-							>
-								{bulk.label}
-							</button>
-						</div>
-					)}
 					{toolbar}
 					<span className="ml-auto" />
 					<TextInput
@@ -199,9 +180,22 @@ export function RowsTable({
 				)}
 				{ready && rows.length > 0 && (
 					<Table className="hr-db-table hr-db-compact text-[12.5px]">
-						<Table.Thead className="sticky top-0">
+						<Table.Thead>
 							<Table.Tr>
-								{bulk && <Table.Th className="w-1" />}
+								{bulk && (
+									<Table.Th className="w-1">
+										<Checkbox
+											size="xs"
+											aria-label="Check all"
+											checked={allTicked}
+											indeterminate={!allTicked && chosen.length > 0}
+											disabled={selectable.length === 0}
+											onChange={(event) =>
+												tick(selectable, event.currentTarget.checked)
+											}
+										/>
+									</Table.Th>
+								)}
 								{visible.map((c) => (
 									<Table.Th key={c.index} className="px-2 whitespace-nowrap">
 										<button
@@ -227,7 +221,9 @@ export function RowsTable({
 										</button>
 									</Table.Th>
 								))}
-								{actions && <Table.Th className="w-1">Action</Table.Th>}
+								{actions && (
+									<Table.Th className="hr-db-sticky-end w-1">Action</Table.Th>
+								)}
 							</Table.Tr>
 						</Table.Thead>
 						<Table.Tbody>
@@ -274,6 +270,30 @@ export function RowsTable({
 				)}
 				{bottom && <div className="pt-4">{bottom}</div>}
 			</div>
+			{bulk && ready && chosen.length > 0 && (
+				<div
+					role="toolbar"
+					aria-label="Selected rows"
+					className="absolute bottom-10 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-md border border-line bg-chrome py-1 pr-1 pl-3 text-xs shadow-lg"
+				>
+					<span className="font-medium">{chosen.length} selected</span>
+					<button
+						type="button"
+						className="ml-2 rounded-sm border border-danger/40 bg-danger-soft px-3 py-1 text-xs font-medium text-danger-text hover:opacity-80 disabled:opacity-50"
+						disabled={bulk.disabled}
+						onClick={() => bulk.onRun(chosen, ready.columns)}
+					>
+						{bulk.label}
+					</button>
+					<button
+						type="button"
+						className="rounded-sm border-0 bg-transparent px-2 py-1 text-xs text-dimmed hover:bg-hover hover:text-fg"
+						onClick={() => tick(chosen, false)}
+					>
+						Clear
+					</button>
+				</div>
+			)}
 			{ready && (
 				<div className="hr-db-footer box-border flex h-7 flex-none items-center gap-2 border-t border-line bg-chrome px-2 text-xs">
 					<span className="font-medium">Total:</span>

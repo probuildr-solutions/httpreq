@@ -8,6 +8,11 @@ import {
 	IconLayoutSidebarLeftCollapse,
 	IconLayoutSidebarLeftExpand,
 	IconLayoutSidebarRight,
+	IconMinus,
+	IconMinimize,
+	IconMaximize,
+	IconLayoutBottom,
+	IconLayoutBottomFilled,
 	IconLayoutSidebarRightFilled,
 	IconMenu2,
 	IconMoon,
@@ -32,74 +37,41 @@ interface Props {
 	onToggleMobileNav: () => void;
 }
 
-/** Thin 10px glyphs, drawn to sit with the app's line icons rather than the OS caption font. */
-const glyph = (path: ReactNode) => (
-	<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-		{path}
-	</svg>
-);
-const MINIMIZE = glyph(<path d="M0 5.5h10" stroke="currentColor" />);
-const MAXIMIZE = glyph(
-	<rect x="0.5" y="0.5" width="9" height="9" rx="1" stroke="currentColor" fill="none" />,
-);
-const RESTORE = glyph(
-	<>
-		<rect x="0.5" y="2.5" width="7" height="7" rx="1" stroke="currentColor" fill="none" />
-		<path
-			d="M2.5 2.5V1.5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1"
-			stroke="currentColor"
-			fill="none"
-		/>
-	</>,
-);
-const CLOSE = glyph(<path d="M0.5 0.5l9 9M9.5 0.5l-9 9" stroke="currentColor" />);
-
-const WINDOW_BUTTON =
-	'flex w-[46px] items-center justify-center text-inherit transition-colors hover:bg-chrome-hover active:bg-chrome-pressed focus-visible:outline-offset-[-2px]';
-
 /** Minimise, maximise/restore and close, drawn by the app on Windows and Linux. */
 function WindowControls({ desktop, state }: { desktop: DesktopBridge; state: DesktopWindowState }) {
 	const restore = state.maximized || state.fullscreen;
+	// The app's own icons and buttons, the same size and hover as the layout toggles beside them,
+	// rather than the operating system's caption buttons.
+	const control = (label: string, onClick: () => void, glyph: ReactNode) => (
+		<Tooltip label={label}>
+			<ActionIcon
+				variant="subtle"
+				color="gray"
+				size={24}
+				className="app-no-drag"
+				aria-label={label}
+				onClick={onClick}
+			>
+				{glyph}
+			</ActionIcon>
+		</Tooltip>
+	);
 	return (
 		<div
-			className="ml-1 flex flex-none items-stretch"
+			className="mx-1.5 my-auto flex flex-none items-center gap-0.5 rounded-md border border-line p-0.5"
 			role="group"
 			aria-label="Window controls"
 		>
-			<Tooltip label="Minimize">
-				<UnstyledButton
-					className={WINDOW_BUTTON}
-					aria-label="Minimize"
-					onClick={() => desktop.performAction('minimize')}
-				>
-					{MINIMIZE}
-				</UnstyledButton>
-			</Tooltip>
-			<Tooltip label={restore ? 'Restore' : 'Maximize'}>
-				<UnstyledButton
-					className={WINDOW_BUTTON}
-					aria-label={restore ? 'Restore' : 'Maximize'}
-					onClick={() =>
-						desktop.performAction(
-							state.fullscreen ? 'toggle-fullscreen' : 'toggle-maximize',
-						)
-					}
-				>
-					{restore ? RESTORE : MAXIMIZE}
-				</UnstyledButton>
-			</Tooltip>
-			<Tooltip label="Close">
-				<UnstyledButton
-					className={cx(
-						WINDOW_BUTTON,
-						'hover:bg-[#c42b1c] hover:text-white active:bg-[#c42b1c] active:text-white',
-					)}
-					aria-label="Close"
-					onClick={() => desktop.performAction('close')}
-				>
-					{CLOSE}
-				</UnstyledButton>
-			</Tooltip>
+			{control('Minimize', () => desktop.performAction('minimize'), <IconMinus size={15} />)}
+			{control(
+				restore ? 'Restore' : 'Maximize',
+				() =>
+					desktop.performAction(
+						state.fullscreen ? 'toggle-fullscreen' : 'toggle-maximize',
+					),
+				restore ? <IconMinimize size={15} /> : <IconMaximize size={15} />,
+			)}
+			{control('Close', () => desktop.performAction('close'), <IconX size={15} />)}
 		</div>
 	);
 }
@@ -140,6 +112,7 @@ export function TitleBar({
 	const toggleTheme = commands['view.toggle-theme'];
 	const sidebar = commands['view.toggle-sidebar'];
 	const sidePanel = commands['view.toggle-side-panel'];
+	const results = commands['view.toggle-results'];
 	const responseRight = !!commands['view.response-right']?.checked;
 	const moveResponse = commands[responseRight ? 'view.response-bottom' : 'view.response-right'];
 	const layoutToggles = [
@@ -154,6 +127,13 @@ export function TitleBar({
 			command: moveResponse,
 			pressed: undefined,
 			icon: responseRight ? IconLayoutColumns : IconLayoutRows,
+		},
+		{
+			label: 'Toggle results panel',
+			// Only Database Studio has a results panel of its own.
+			command: results && !results.disabled ? results : undefined,
+			pressed: !!results?.checked,
+			icon: results?.checked ? IconLayoutBottomFilled : IconLayoutBottom,
 		},
 		{
 			label: 'Toggle side panel',
@@ -243,8 +223,8 @@ export function TitleBar({
 						<Tooltip label="Toggle color scheme">
 							<ActionIcon
 								variant="subtle"
-								size={34}
-								className="h-auto! rounded-none"
+								color="gray"
+								size="md"
 								aria-label="Toggle color scheme"
 								onClick={toggleTheme.run}
 							>

@@ -43,6 +43,7 @@ export function EmbeddedSql({ id }: { id: string }) {
 		<QueryTab
 			key={sqlId}
 			id={sqlId}
+			results="external"
 			target={{ database: tab.database, schema: tab.schema, table: tab.name }}
 		/>
 	);

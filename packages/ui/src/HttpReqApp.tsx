@@ -31,6 +31,7 @@ import {
 import { getAncestors } from '@httpreq/workspace';
 import { APP_MENUS } from './app/menus';
 import { buildCommands, type AppDialog } from './app/buildCommands';
+import { EmptySshWorkspace } from './app/EmptySshWorkspace';
 import { EmptyWorkspace } from './app/EmptyWorkspace';
 import { pipelineContext } from './app/pipelineContext';
 import { useAppUpdates } from './app/useAppUpdates';
@@ -80,6 +81,8 @@ import { StudioWorkspace } from './dbstudio/StudioWorkspace';
 import { useStudioStore } from './dbstudio/studioStore';
 import { DbManagerContext, useDbManagerState } from './dbstudio/db/useDbManager';
 import { isQueryTabId } from './dbstudio/db/queryStore';
+import { NoResults, QueryResults } from './dbstudio/db/QueryTab';
+import { useResultsQueryId } from './dbstudio/db/resultsTarget';
 import { DbStudioContext, useDbStudioManager } from './dbstudio/useDbStudio';
 import { TunnelContext, useTunnelManager } from './tunnels/useTunnels';
 import { usePersistence } from './usePersistence';
@@ -89,7 +92,6 @@ import { MqttContext, useMqttManager } from './mqtt/useMqtt';
 import { ProtocolServicesContext, createProtocolServices } from './protocols/services';
 import { WebSocketContext, useWebSocketManager } from './websocket/useWebSockets';
 import { WebSocketEditor } from './websocket/WebSocketEditor';
-import { WorkbenchSplit } from './WorkbenchSplit';
 import { WorkbenchTabs } from './WorkbenchTabs';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 
@@ -193,6 +195,12 @@ export function HttpReqApp({
 	const studioActive =
 		useWorkbenchStore((state) => state.sidebarView) === 'dbstudio' &&
 		capabilities.databaseStudio;
+	// SSH Studio is likewise a workspace of its own: terminals have their own tab strip and are
+	// kept mounted, but hidden, while another studio is open.
+	const sshStudioActive =
+		['ssh', 'tunnels'].includes(useWorkbenchStore((state) => state.sidebarView)) &&
+		capabilities.ssh;
+	const studioQueryId = useResultsQueryId(studioActive);
 	const activeEnvironmentTabId = useWorkbenchStore((state) => state.activeEnvironmentTabId);
 	const setActiveEnvironmentTab = useWorkbenchStore((state) => state.setActiveEnvironmentTab);
 	const moveEnvironmentTab = useWorkbenchStore((state) => state.moveEnvironmentTab);
@@ -226,6 +234,8 @@ export function HttpReqApp({
 	const sidePanelVisible = usePreferences((state) => state.sidePanelVisible);
 	const sidePanelWidth = usePreferences((state) => state.sidePanelWidth);
 	const toggleSidePanel = usePreferences((state) => state.toggleSidePanel);
+	const studioResultsVisible = usePreferences((state) => state.studioResultsVisible);
+	const toggleStudioResults = usePreferences((state) => state.toggleStudioResults);
 	const [sidePanelMaximized, setSidePanelMaximized] = useState(false);
 	const sidebarView = useWorkbenchStore((state) => state.sidebarView);
 	const setSidebarView = useWorkbenchStore((state) => state.setSidebarView);
@@ -260,7 +270,7 @@ export function HttpReqApp({
 	);
 	useConnectivityMonitor(probe);
 
-	const { tabs, sshTabs, activeTabId, activeKind } = useWorkbenchTabs();
+	const { tabs, sshTabs, activeTabId, activeSshTabId, activeKind } = useWorkbenchTabs();
 
 	/* Variables of the active environment, for highlighting, tooltips and completion. */
 	const variableScope = useMemo<VariableScope>(() => {
@@ -373,10 +383,7 @@ export function HttpReqApp({
 			const state = useWorkbenchStore.getState();
 			if (state.openSshSessionIds.includes(id)) setActiveSshSession(id);
 			else if (state.openEnvironmentTabIds.includes(id)) setActiveEnvironmentTab(id);
-			else {
-				setActiveSshSession(null);
-				setActiveRequest(id);
-			}
+			else setActiveRequest(id);
 		},
 		[setActiveRequest, setActiveSshSession, setActiveEnvironmentTab],
 	);
@@ -447,16 +454,24 @@ export function HttpReqApp({
 		resetConnections();
 	}, [sockets, mqtt, ssh, tunnels]);
 
+	// A new request belongs to API Studio, so it takes the user there from another studio.
+	const showApiStudio = useCallback(() => {
+		const state = useWorkbenchStore.getState();
+		if (state.sidebarView !== 'collections' && state.sidebarView !== 'environments') {
+			state.setSidebarView('collections');
+		}
+	}, []);
+
 	const newRequest = useCallback(() => {
-		setActiveSshSession(null);
+		showApiStudio();
 		createRequest(null);
 		requestAnimationFrame(() => urlRef.current?.focus());
-	}, [createRequest, setActiveSshSession]);
+	}, [createRequest, showApiStudio]);
 
 	const newWebSocket = useCallback(() => {
-		setActiveSshSession(null);
+		showApiStudio();
 		createWebSocket(null);
-	}, [createWebSocket, setActiveSshSession]);
+	}, [createWebSocket, showApiStudio]);
 
 	const openDocumentation = useCallback(() => {
 		if (desktop) desktop.openExternal(DOCUMENTATION_URL);
@@ -502,6 +517,8 @@ export function HttpReqApp({
 				sidebarVisible,
 				sidePanelVisible,
 				toggleSidePanel,
+				studioResultsVisible,
+				toggleStudioResults,
 				statusBarVisible,
 				updateCheck: !!updateCheck,
 				newRequest,
@@ -532,6 +549,8 @@ export function HttpReqApp({
 			sidebarVisible,
 			sidePanelVisible,
 			toggleSidePanel,
+			studioResultsVisible,
+			toggleStudioResults,
 			statusBarVisible,
 			updateCheck,
 			newRequest,
@@ -623,6 +642,17 @@ export function HttpReqApp({
 		/>
 	) : null;
 
+	// An HTTP request's response is a panel of its own beside or under the request, like the results
+	// of Database Studio. WebSocket, MQTT, environment and terminal tabs keep their own layouts.
+	const requestResponse =
+		!studioActive &&
+		!sshStudioActive &&
+		!!activeId &&
+		activeKind !== 'environment' &&
+		activeKind !== 'websocket' &&
+		tabs.some((tab) => tab.id === activeId) &&
+		activeProtocol !== 'mqtt';
+
 	return (
 		<CapabilitiesContext.Provider value={capabilities}>
 			<VariableContext.Provider value={variableScope}>
@@ -646,7 +676,9 @@ export function HttpReqApp({
 													sidePanelWidth={sidePanelWidth}
 													sidePanelMaximized={sidePanelMaximized}
 													sidePanel={
-														sidePanelVisible ? (
+														// Code and History belong to API Studio; the other studios have none (Database
+														// Studio shows its own task list there).
+														sidePanelVisible && !sshStudioActive ? (
 															<SidePanel
 																studioActive={studioActive}
 																requestActive={
@@ -691,13 +723,29 @@ export function HttpReqApp({
 															/>
 														</div>
 													}
-													navbar={
-														<Sidebar
-															onClearHistory={clearHistory}
-															onRemoveHistory={removeHistory}
-															onNavigate={closeNav}
-														/>
+													navbar={<Sidebar onNavigate={closeNav} />}
+													results={
+														!studioResultsVisible ? undefined : studioActive ? (
+															studioQueryId ? (
+																<QueryResults id={studioQueryId} />
+															) : (
+																<NoResults />
+															)
+														) : requestResponse && activeId ? (
+															<ActiveResponse
+																requestId={activeId}
+																loading={sending}
+																onStop={() =>
+																	execution.cancel(activeId)
+																}
+															/>
+														) : undefined
 													}
+													resultsLabel={
+														studioActive ? 'Results' : 'Response'
+													}
+													resultsRef={responseRef}
+													resultsBusy={sending}
 													footer={
 														statusBarVisible ? (
 															<StatusBar
@@ -716,7 +764,7 @@ export function HttpReqApp({
 												>
 													{studioActive && <StudioWorkspace />}
 													<div
-														hidden={studioActive}
+														hidden={studioActive || sshStudioActive}
 														className="flex min-h-0 min-w-0 flex-1 flex-col [&[hidden]]:hidden"
 													>
 														<WorkbenchTabs
@@ -736,42 +784,8 @@ export function HttpReqApp({
 															actions={tabActions}
 														/>
 
-														{/*
-														 * Every open terminal stays mounted and is merely hidden when its tab is not
-														 * the active one. A terminal is a live screen, not a view of stored data:
-														 * unmounting it would dispose the xterm instance and destroy the scrollback,
-														 * the prompt and whatever full-screen program is running, so coming back to a
-														 * still-connected session would show an empty pane.
-														 */}
-														{sshTabs.map((tab) => {
-															const active = tab.id === activeSshId;
-															return (
-																<div
-																	key={tab.id}
-																	role="tabpanel"
-																	id={
-																		active
-																			? REQUEST_PANEL_ID
-																			: undefined
-																	}
-																	aria-labelledby={requestTabId(
-																		tab.id,
-																	)}
-																	className="flex min-h-0 min-w-0 flex-1 [&[hidden]]:hidden"
-																	hidden={!active}
-																>
-																	<SshTerminal
-																		sessionId={tab.id}
-																	/>
-																</div>
-															);
-														})}
-
-														{activeSshId &&
-														sshTabs.some(
-															(tab) => tab.id === activeSshId,
-														) ? null : activeKind === 'environment' &&
-														  activeEnvironmentTabId ? (
+														{activeKind === 'environment' &&
+														activeEnvironmentTabId ? (
 															<div
 																role="tabpanel"
 																id={REQUEST_PANEL_ID}
@@ -824,34 +838,9 @@ export function HttpReqApp({
 																)}
 																className="flex min-h-0 min-w-0 flex-1 [&[hidden]]:hidden"
 															>
-																{activeProtocol === 'mqtt' ? (
-																	<div className="flex min-h-0 min-w-0 flex-1 flex-col">
-																		{requestEditor}
-																	</div>
-																) : (
-																	<WorkbenchSplit
-																		ref={responseRef}
-																		requestId="request-editor"
-																		labels={{
-																			request: 'Request',
-																			response: 'Response',
-																		}}
-																		splitterLabel="Resize request and response panels"
-																		busy={sending}
-																		request={requestEditor}
-																		response={
-																			<ActiveResponse
-																				requestId={activeId}
-																				loading={sending}
-																				onStop={() =>
-																					execution.cancel(
-																						activeId,
-																					)
-																				}
-																			/>
-																		}
-																	/>
-																)}
+																<div className="flex min-h-0 min-w-0 flex-1 flex-col">
+																	{requestEditor}
+																</div>
 															</div>
 														) : (
 															<EmptyWorkspace
@@ -861,6 +850,55 @@ export function HttpReqApp({
 																	createCollection()
 																}
 															/>
+														)}
+													</div>
+													<div
+														hidden={!sshStudioActive}
+														className="flex min-h-0 min-w-0 flex-1 flex-col [&[hidden]]:hidden"
+													>
+														<WorkbenchTabs
+															tabs={sshTabs}
+															activeId={activeSshTabId}
+															onActivate={activateTab}
+															onClose={onCloseTab}
+															onCloseMany={onCloseTabs}
+															onMove={(id, toIndex) =>
+																moveSshTab(id, toIndex)
+															}
+														/>
+														{/*
+														 * Every open terminal stays mounted and is merely hidden when its tab is not
+														 * the active one. A terminal is a live screen, not a view of stored data:
+														 * unmounting it would dispose the xterm instance and destroy the scrollback,
+														 * the prompt and whatever full-screen program is running, so coming back to a
+														 * still-connected session would show an empty pane.
+														 */}
+														{sshTabs.map((tab) => {
+															const active = tab.id === activeSshId;
+															return (
+																<div
+																	key={tab.id}
+																	role="tabpanel"
+																	id={
+																		active
+																			? REQUEST_PANEL_ID
+																			: undefined
+																	}
+																	aria-labelledby={requestTabId(
+																		tab.id,
+																	)}
+																	className="flex min-h-0 min-w-0 flex-1 [&[hidden]]:hidden"
+																	hidden={!active}
+																>
+																	<SshTerminal
+																		sessionId={tab.id}
+																	/>
+																</div>
+															);
+														})}
+
+														{sshTabs.length === 0 && (
+															<EmptySshWorkspace />
 														)}
 													</div>
 												</AppShell>

@@ -28,6 +28,8 @@ export interface CommandDeps {
 	sidebarVisible: boolean;
 	sidePanelVisible: boolean;
 	toggleSidePanel: () => void;
+	studioResultsVisible: boolean;
+	toggleStudioResults: () => void;
 	statusBarVisible: boolean;
 	/** Whether "Check for Updates" is offered at all (off in development builds). */
 	updateCheck: boolean;
@@ -76,6 +78,8 @@ export function buildCommands(deps: CommandDeps): CommandMap {
 		sidebarVisible,
 		sidePanelVisible,
 		toggleSidePanel,
+		studioResultsVisible,
+		toggleStudioResults,
 		statusBarVisible,
 		updateCheck,
 		newRequest,
@@ -223,6 +227,13 @@ export function buildCommands(deps: CommandDeps): CommandMap {
 			shortcut: [{ key: 'b', mod: true, alt: true }],
 			run: toggleSidePanel,
 			checked: sidePanelVisible,
+		},
+		'view.toggle-results': {
+			label: 'Results Panel',
+			shortcut: [{ key: 'j', mod: true }],
+			run: toggleStudioResults,
+			checked: studioResultsVisible,
+			// Database Studio's results and an HTTP request's response are both this panel.
 		},
 		'view.toggle-status-bar': {
 			label: 'Status Bar',

@@ -68,7 +68,7 @@ describe('the scroll buttons', () => {
 		const list = screen.getByRole('tablist', { name: 'Open queries' });
 		expect(list.contains(left)).toBe(false);
 		expect(list.contains(right)).toBe(false);
-		expect(left.className).toMatch(/\bw-\[22px\]/);
+		expect(left.className).toMatch(/\bsize-6\b/);
 	});
 
 	it('enable only in the direction there is more, and scroll the list', async () => {

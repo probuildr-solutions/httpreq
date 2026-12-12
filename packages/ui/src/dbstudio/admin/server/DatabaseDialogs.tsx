@@ -23,6 +23,7 @@ import { useProfiles } from '../../db/profiles';
 import { useDbManager } from '../../db/useDbManager';
 import { closeAdminDialog, openAdminDialog } from '../dialogStore';
 import { RunStatementsDialog } from '../RunStatementsDialog';
+import { collationOptions } from './collationOptions';
 import { textOf, useServerRows } from './useServerRows';
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -133,15 +134,7 @@ export function CreateDatabaseDialog({ profileId }: { profileId: string }) {
 		[sets],
 	);
 	const collationData = useMemo(
-		() =>
-			colls.state === 'ready'
-				? colls.rows
-						.filter((r) => !charset || textOf(colls.columns, r, 'charset') === charset)
-						.map((r) => {
-							const value = textOf(colls.columns, r, 'name');
-							return { value, label: value };
-						})
-				: [],
+		() => (colls.state === 'ready' ? collationOptions(colls.columns, colls.rows, charset) : []),
 		[colls, charset],
 	);
 
@@ -216,6 +209,7 @@ export function CreateDatabaseDialog({ profileId }: { profileId: string }) {
 							label="Collation"
 							placeholder="Default for the character set"
 							clearable
+							searchable
 							data={collationData}
 							value={collation}
 							onChange={setCollation}
@@ -396,14 +390,7 @@ export function DatabaseOperationsDialog({
 	}
 
 	const collationData =
-		colls.state === 'ready'
-			? colls.rows
-					.filter((r) => !charset || textOf(colls.columns, r, 'charset') === charset)
-					.map((r) => {
-						const value = textOf(colls.columns, r, 'name');
-						return { value, label: value };
-					})
-			: [];
+		colls.state === 'ready' ? collationOptions(colls.columns, colls.rows, charset) : [];
 	const charsetData =
 		sets.state === 'ready'
 			? sets.rows.map((r) => {
@@ -466,6 +453,7 @@ export function DatabaseOperationsDialog({
 								label="Default collation"
 								placeholder="Leave unchanged"
 								clearable
+								searchable
 								data={collationData}
 								value={collation}
 								onChange={setCollation}

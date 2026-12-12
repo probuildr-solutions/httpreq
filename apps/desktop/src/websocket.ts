@@ -3,7 +3,14 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { WebSocket } from 'ws';
+import type { WebSocket as WebSocketType } from 'ws';
+import { createRequire } from 'node:module';
+
+// Loaded on first use, not at start-up: these libraries take a noticeable moment to load, and the
+// window should appear before they are needed.
+const requireModule = createRequire(import.meta.url);
+let wsModule: typeof import('ws') | undefined;
+const wsRuntime = () => (wsModule ??= requireModule('ws') as typeof import('ws'));
 import type { PreparedWebSocket, WebSocketEvent } from '@httpreq/shared';
 
 /**
@@ -61,7 +68,7 @@ export const parsePreparedWebSocket = (value: unknown): PreparedWebSocket | null
 };
 
 export class WebSocketManager {
-	private readonly sockets = new Map<string, WebSocket>();
+	private readonly sockets = new Map<string, WebSocketType>();
 
 	constructor(private readonly emit: WebSocketEmitter) {}
 
@@ -73,7 +80,7 @@ export class WebSocketManager {
 		const key = socketKey(senderId, socketId);
 		this.close(senderId, socketId);
 
-		const socket = new WebSocket(prepared.url, prepared.subprotocols, {
+		const socket = new (wsRuntime().WebSocket)(prepared.url, prepared.subprotocols, {
 			headers: prepared.headers,
 			handshakeTimeout:
 				prepared.handshakeTimeoutMs > 0 ? prepared.handshakeTimeoutMs : undefined,
@@ -133,7 +140,7 @@ export class WebSocketManager {
 		this.sockets.delete(key);
 		try {
 			// A socket still handshaking has no close frame to send; terminate is the only way out.
-			if (socket.readyState === WebSocket.CONNECTING) socket.terminate();
+			if (socket.readyState === wsRuntime().WebSocket.CONNECTING) socket.terminate();
 			else socket.close(code ?? 1000, reason);
 		} catch {
 			socket.terminate();

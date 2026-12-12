@@ -311,6 +311,23 @@ ipcMain.on('updates:install', (event) => {
 	if (isTrustedSender(event)) void updates.install();
 });
 
+/** The loader shown before the app's page has arrived, in the colours the window already has. */
+const splashUrl = (): string => {
+	const dark = nativeTheme.shouldUseDarkColors;
+	const [background, foreground, track] = dark
+		? ['#1f1f1f', '#d4d4d4', '#3a3a3a']
+		: ['#ffffff', '#1f1f1f', '#e2e2e2'];
+	const html = `<!doctype html><meta charset="utf-8"><title>HttpReq</title>
+<style>
+html,body{margin:0;height:100%;background:${background};color:${foreground};overflow:hidden}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;font:600 14px 'Segoe UI',system-ui,sans-serif}
+.mark{width:96px;height:96px;border:2px solid ${track};border-top-color:${foreground};border-radius:50%;animation:turn .8s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.mark{animation:none}}
+</style><div class="mark" role="status"></div><div>HttpReq</div>`;
+	return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
+};
+
 const WINDOW_DEFAULTS = { width: 1440, height: 920, minWidth: 900, minHeight: 600 };
 
 const createWindow = async () => {
@@ -394,6 +411,9 @@ const createWindow = async () => {
 	});
 
 	lockDownWebContents(window.webContents, { devServer, devToolsAllowed });
+	// A spinner paints at once, while the real page (the dev server's first response can take
+	// seconds) is still on its way; the app's own loader takes over when it arrives.
+	await window.loadURL(splashUrl()).catch(() => undefined);
 	if (devServer) await window.loadURL(devServer);
 	else await window.loadFile(rendererEntry);
 };

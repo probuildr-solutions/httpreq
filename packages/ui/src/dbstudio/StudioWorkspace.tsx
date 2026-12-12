@@ -35,7 +35,7 @@ export function StudioWorkspace() {
 			<TabStrip />
 
 			{activeQuery ? (
-				<QueryTab key={activeQuery.id} id={activeQuery.id} />
+				<QueryTab key={activeQuery.id} id={activeQuery.id} results="external" />
 			) : activeId && isAdminTabId(activeId) ? (
 				<AdminTabView key={activeId} id={activeId} />
 			) : active ? (
