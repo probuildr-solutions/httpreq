@@ -124,85 +124,88 @@
 
 	--color-cyan-5: #22b8cf;
 
+	/* The light scheme follows VS Code's "Light 2026" theme. */
+
 	/* Surfaces and text. */
 	--color-surface: #ffffff;
 	--color-field: #ffffff;
-	--color-fg: #1f1f1f;
-	--color-dimmed: var(--color-gray-6);
-	--color-placeholder: var(--color-gray-5);
-	--color-line: #e2e2e2;
-	--color-line-strong: var(--color-gray-4);
-	--color-line-stronger: var(--color-gray-5);
-	--color-hover: var(--color-gray-0);
-	--color-pressed: var(--color-gray-1);
+	--color-fg: #202020;
+	--color-dimmed: #606060;
+	--color-placeholder: #999999;
+	--color-line: #e4e5e6;
+	--color-line-strong: #d8d8d8;
+	--color-line-stronger: #bbbbbb;
+	--color-hover: #f2f3f4;
+	--color-pressed: #eaeaea;
 	--color-overlay: rgb(0 0 0 / 0.55);
 
 	/* Application chrome: title bar, tab strip, sidebar headers, status bar. */
-	--color-chrome: #fbfbfb;
-	--color-titlebar: #f3f3f3;
-	--color-titlebar-fg: #2b2b2b;
-	--color-statusbar: #f3f3f3;
-	--color-tab-hover: #f7f7f7;
-	--color-strip: #f0f0f0;
-	--color-popup: #ffffff;
-	--color-menu-select: #0060c0;
-	--color-sash: #2f81c7;
-	--color-strip-hover: #e6e6e6;
-	--color-chrome-hover: rgb(0 0 0 / 0.07);
-	--color-chrome-pressed: rgb(0 0 0 / 0.11);
-	--color-chrome-close-hover: rgb(0 0 0 / 0.09);
+	--color-chrome: #fafafd;
+	--color-titlebar: #fafafd;
+	--color-titlebar-fg: #606060;
+	--color-statusbar: #fafafd;
+	--color-tab-hover: #ffffff;
+	--color-strip: #f0f0f3;
+	--color-popup: #fafafd;
+	--color-menu-select: rgb(0 105 204 / 0.1);
+	--color-menu-select-fg: #202020;
+	--color-sash: #0069cc;
+	--color-strip-hover: #e3e3e5;
+	--color-chrome-hover: rgb(0 0 0 / 0.08);
+	--color-chrome-pressed: rgb(0 0 0 / 0.12);
+	--color-chrome-close-hover: rgb(0 0 0 / 0.12);
 
 	/*
-     * Soft black on white, reversed in dark mode. `accent` marks where you are.
+     * Blue for actions and selection; `accent` (black) marks where you are.
      * `primary-soft` is the tinted background of selected rows and light badges.
      */
-	--color-accent: #2b2b2b;
-	--color-primary: #2b2b2b;
-	--color-primary-hover: #404040;
+	--color-accent: #000000;
+	--color-primary: #0069cc;
+	--color-primary-hover: #0063c1;
 	--color-primary-fg: #ffffff;
-	--color-primary-soft: rgb(0 0 0 / 0.07);
-	--color-primary-soft-hover: rgb(0 0 0 / 0.11);
-	--color-primary-text: #1f1f1f;
+	--color-primary-soft: rgb(0 105 204 / 0.1);
+	--color-primary-soft-hover: rgb(0 105 204 / 0.16);
+	--color-primary-text: #202020;
 
 	/* Per-tone tokens: filled button, tinted background and readable text. */
-	--color-danger: var(--color-red-6);
-	--color-danger-hover: var(--color-red-7);
-	--color-danger-soft: rgb(250 82 82 / 0.1);
-	--color-danger-text: var(--color-red-6);
-	--color-warning: var(--color-yellow-6);
-	--color-warning-hover: var(--color-yellow-7);
-	--color-warning-soft: rgb(250 176 5 / 0.12);
-	--color-warning-text: var(--color-yellow-9);
-	--color-success: var(--color-teal-6);
-	--color-success-hover: var(--color-teal-7);
-	--color-success-soft: rgb(18 184 134 / 0.12);
-	--color-success-text: var(--color-teal-8);
-	--color-info: var(--color-blue-6);
-	--color-info-hover: var(--color-blue-7);
-	--color-info-soft: rgb(34 139 230 / 0.1);
-	--color-info-text: var(--color-blue-7);
-	--color-neutral: var(--color-gray-6);
-	--color-neutral-hover: var(--color-gray-7);
-	--color-neutral-soft: rgb(134 142 150 / 0.14);
-	--color-neutral-text: var(--color-gray-7);
+	--color-danger: #ad0707;
+	--color-danger-hover: #8f0606;
+	--color-danger-soft: rgb(173 7 7 / 0.1);
+	--color-danger-text: #ad0707;
+	--color-warning: #b69500;
+	--color-warning-hover: #9c8000;
+	--color-warning-soft: rgb(182 149 0 / 0.12);
+	--color-warning-text: #895503;
+	--color-success: #388a34;
+	--color-success-hover: #2f742c;
+	--color-success-soft: rgb(88 124 12 / 0.12);
+	--color-success-text: #587c0c;
+	--color-info: #0069cc;
+	--color-info-hover: #0063c1;
+	--color-info-soft: rgb(0 105 204 / 0.1);
+	--color-info-text: #0069cc;
+	--color-neutral: #606060;
+	--color-neutral-hover: #4a4a4a;
+	--color-neutral-soft: rgb(96 96 96 / 0.12);
+	--color-neutral-text: #4a4a4a;
 
 	/* `{{variable}}` chips inside fields: defined ones in the accent, undefined ones in red. */
-	--color-var-fg: #1f1f1f;
-	--color-var-bg: #ececec;
-	--color-var-ring: #d4d4d4;
-	--color-var-missing-fg: var(--color-red-8);
-	--color-var-missing-bg: var(--color-red-0);
-	--color-var-missing-ring: var(--color-red-2);
-	--color-selection: rgb(0 0 0 / 0.16);
+	--color-var-fg: #0550ae;
+	--color-var-bg: rgb(0 105 204 / 0.08);
+	--color-var-ring: rgb(0 105 204 / 0.25);
+	--color-var-missing-fg: #ad0707;
+	--color-var-missing-bg: #fdeded;
+	--color-var-missing-ring: rgb(173 7 7 / 0.3);
+	--color-selection: rgb(0 105 204 / 0.25);
 
 	/* HTTP verbs: one readable hue each, so a method is recognisable at a glance. */
-	--color-method-get: var(--color-teal-7);
-	--color-method-post: var(--color-blue-7);
-	--color-method-put: var(--color-yellow-9);
-	--color-method-patch: var(--color-orange-8);
-	--color-method-delete: var(--color-red-7);
-	--color-method-head: #ae3ec9;
-	--color-method-options: var(--color-gray-6);
+	--color-method-get: #388a34;
+	--color-method-post: #1a5cff;
+	--color-method-put: #895503;
+	--color-method-patch: #bc4c00;
+	--color-method-delete: #ad0707;
+	--color-method-head: #652d90;
+	--color-method-options: #606060;
 
 	--shadow-popup: 0 4px 16px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.1);
 
@@ -232,79 +235,81 @@
 	}
 }
 
-/* Dark mode re-points the semantic tokens; the palette itself never changes. */
+/* Dark mode re-points the semantic tokens, after VS Code's "Dark 2026" theme. */
 :root[data-theme='dark'] {
 	color-scheme: dark;
-	--color-surface: var(--color-dark-7);
-	--color-field: var(--color-dark-6);
-	--color-fg: var(--color-dark-0);
-	--color-dimmed: var(--color-dark-2);
-	--color-placeholder: var(--color-dark-3);
-	--color-line: var(--color-dark-4);
-	--color-line-strong: var(--color-dark-3);
-	--color-line-stronger: var(--color-dark-2);
-	--color-hover: var(--color-dark-6);
-	--color-pressed: var(--color-dark-5);
+	--color-surface: #121314;
+	--color-field: #191a1b;
+	--color-fg: #bfbfbf;
+	--color-dimmed: #8c8c8c;
+	--color-placeholder: #555555;
+	--color-line: #2a2b2c;
+	--color-line-strong: #333536;
+	--color-line-stronger: #555555;
+	--color-hover: #202122;
+	--color-pressed: #242526;
 
-	--color-chrome: var(--color-dark-8);
-	--color-titlebar: var(--color-dark-9);
-	--color-titlebar-fg: var(--color-dark-0);
-	--color-statusbar: var(--color-dark-9);
-	--color-tab-hover: var(--color-dark-6);
-	--color-strip: #282828;
-	--color-popup: #242424;
-	--color-menu-select: #04395e;
-	--color-strip-hover: #303030;
+	--color-chrome: #191a1b;
+	--color-titlebar: #191a1b;
+	--color-titlebar-fg: #8c8c8c;
+	--color-statusbar: #191a1b;
+	--color-tab-hover: #121314;
+	--color-strip: #202122;
+	--color-popup: #202122;
+	--color-menu-select: rgb(57 148 188 / 0.15);
+	--color-sash: #3994bc;
+	--color-menu-select-fg: #bfbfbf;
+	--color-strip-hover: #2c2d2e;
 	--color-chrome-hover: rgb(255 255 255 / 0.08);
 	--color-chrome-pressed: rgb(255 255 255 / 0.13);
 	--color-chrome-close-hover: rgb(255 255 255 / 0.12);
 
-	--color-accent: #ffffff;
+	--color-accent: #3994bc;
 
-	--color-primary-fg: #1f1f1f;
+	--color-primary-fg: #ffffff;
 
-	--color-primary: #e8e8e8;
-	--color-primary-hover: #cfcfcf;
-	--color-primary-soft: rgb(255 255 255 / 0.09);
-	--color-primary-soft-hover: rgb(255 255 255 / 0.14);
-	--color-primary-text: #f0f0f0;
+	--color-primary: #297aa0;
+	--color-primary-hover: #2b7da3;
+	--color-primary-soft: rgb(57 148 188 / 0.15);
+	--color-primary-soft-hover: rgb(57 148 188 / 0.25);
+	--color-primary-text: #ededed;
 
-	--color-danger: var(--color-red-8);
-	--color-danger-hover: var(--color-red-9);
-	--color-danger-soft: rgb(250 82 82 / 0.16);
-	--color-danger-text: var(--color-red-4);
-	--color-warning: var(--color-yellow-8);
-	--color-warning-hover: var(--color-yellow-9);
-	--color-warning-soft: rgb(250 176 5 / 0.16);
-	--color-warning-text: var(--color-yellow-4);
-	--color-success: var(--color-teal-8);
-	--color-success-hover: var(--color-teal-9);
-	--color-success-soft: rgb(18 184 134 / 0.16);
-	--color-success-text: var(--color-teal-4);
-	--color-info: var(--color-blue-8);
-	--color-info-hover: var(--color-blue-9);
-	--color-info-soft: rgb(34 139 230 / 0.16);
-	--color-info-text: var(--color-blue-3);
-	--color-neutral: var(--color-dark-4);
-	--color-neutral-hover: var(--color-dark-3);
-	--color-neutral-soft: rgb(130 130 130 / 0.2);
-	--color-neutral-text: var(--color-dark-1);
+	--color-danger: #be1100;
+	--color-danger-hover: #9f250c;
+	--color-danger-soft: rgb(244 135 113 / 0.15);
+	--color-danger-text: #f48771;
+	--color-warning: #b89500;
+	--color-warning-hover: #9a7d00;
+	--color-warning-soft: rgb(229 186 125 / 0.15);
+	--color-warning-text: #e5ba7d;
+	--color-success: #388a34;
+	--color-success-hover: #2f742c;
+	--color-success-soft: rgb(115 201 145 / 0.15);
+	--color-success-text: #73c991;
+	--color-info: #297aa0;
+	--color-info-hover: #2b7da3;
+	--color-info-soft: rgb(57 148 188 / 0.15);
+	--color-info-text: #48a0c7;
+	--color-neutral: #313233;
+	--color-neutral-hover: #3d3e3f;
+	--color-neutral-soft: rgb(140 140 140 / 0.2);
+	--color-neutral-text: #bfbfbf;
 
-	--color-method-get: var(--color-teal-4);
-	--color-method-post: var(--color-blue-4);
-	--color-method-put: var(--color-yellow-4);
-	--color-method-patch: #ff922b;
-	--color-method-delete: var(--color-red-4);
-	--color-method-head: #e599f7;
-	--color-method-options: var(--color-dark-1);
+	--color-method-get: #86cf86;
+	--color-method-post: #57a3f8;
+	--color-method-put: #e0b97f;
+	--color-method-patch: #cd861a;
+	--color-method-delete: #ef8773;
+	--color-method-head: #ad80d7;
+	--color-method-options: #8c8c8c;
 
-	--color-var-fg: #f0f0f0;
-	--color-var-bg: rgb(255 255 255 / 0.12);
-	--color-var-ring: rgb(255 255 255 / 0.22);
-	--color-var-missing-fg: var(--color-red-3);
-	--color-var-missing-bg: rgb(250 82 82 / 0.15);
-	--color-var-missing-ring: rgb(250 82 82 / 0.3);
-	--color-selection: rgb(255 255 255 / 0.2);
+	--color-var-fg: #79c0ff;
+	--color-var-bg: rgb(57 148 188 / 0.15);
+	--color-var-ring: rgb(57 148 188 / 0.4);
+	--color-var-missing-fg: #f48771;
+	--color-var-missing-bg: #3a1d1d;
+	--color-var-missing-ring: rgb(190 17 0 / 0.6);
+	--color-selection: rgb(39 103 130 / 0.8);
 
 	--color-overlay: rgb(0 0 0 / 0.7);
 	--shadow-popup: 0 4px 16px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
@@ -730,5 +735,11 @@ mark[data-find][data-current] {
 	mask-image: linear-gradient(to left, transparent 0, #000 20px);
 }
 .hr-tab-viewport[data-fade-start][data-fade-end] {
-	mask-image: linear-gradient(to right, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
+	mask-image: linear-gradient(
+		to right,
+		transparent 0,
+		#000 20px,
+		#000 calc(100% - 20px),
+		transparent 100%
+	);
 }

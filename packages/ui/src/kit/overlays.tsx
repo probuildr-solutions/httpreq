@@ -436,7 +436,7 @@ function MenuItem({
 			className={cx(
 				// VS Code's menu: a flat list whose highlighted row is filled in the selection colour.
 				'flex w-full items-center gap-2 rounded-[4px] px-3 py-[3px] text-left text-[13px] outline-none',
-				'hover:bg-[var(--color-menu-select)] hover:text-white focus:bg-[var(--color-menu-select)] focus:text-white',
+				'hover:bg-[var(--color-menu-select)] hover:text-[var(--color-menu-select-fg)] focus:bg-[var(--color-menu-select)] focus:text-[var(--color-menu-select-fg)]',
 				'disabled:pointer-events-none disabled:opacity-50',
 				color === 'red' && 'text-danger-text',
 				className,

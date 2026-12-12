@@ -33,16 +33,16 @@ const HAS_SHELL = new Set<SshStatus>(['connecting', 'connected', 'disconnecting'
 
 const THEMES = {
 	dark: {
-		background: '#181818',
-		foreground: '#e6e6e6',
-		cursor: '#e6e6e6',
-		selectionBackground: '#3a3a3a',
+		background: '#191a1b',
+		foreground: '#bfbfbf',
+		cursor: '#bfbfbf',
+		selectionBackground: '#3994bc33',
 	},
 	light: {
 		background: '#ffffff',
-		foreground: '#1f2328',
-		cursor: '#1f2328',
-		selectionBackground: '#dcdcdc',
+		foreground: '#202020',
+		cursor: '#202020',
+		selectionBackground: '#0069cc26',
 	},
 };
 

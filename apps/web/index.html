@@ -15,8 +15,8 @@
 			/* The loader shown before the app starts; LoadingScreen.tsx takes over from it. */
 			.splash {
 				--bg: #ffffff;
-				--fg: #1f1f1f;
-				--track: #e2e2e2;
+				--fg: #202020;
+				--track: #e4e5e6;
 				position: fixed;
 				inset: 0;
 				display: flex;
@@ -33,21 +33,21 @@
 			}
 			@media (prefers-color-scheme: dark) {
 				.splash {
-					--bg: #1f1f1f;
-					--fg: #d4d4d4;
-					--track: #3a3a3a;
+					--bg: #121314;
+					--fg: #bfbfbf;
+					--track: #2a2b2c;
 				}
 			}
 			/* The saved theme wins as soon as the entry script has applied it. */
 			:root[data-theme='light'] .splash {
 				--bg: #ffffff;
-				--fg: #1f1f1f;
-				--track: #e2e2e2;
+				--fg: #202020;
+				--track: #e4e5e6;
 			}
 			:root[data-theme='dark'] .splash {
-				--bg: #1f1f1f;
-				--fg: #d4d4d4;
-				--track: #3a3a3a;
+				--bg: #121314;
+				--fg: #bfbfbf;
+				--track: #2a2b2c;
 			}
 			body {
 				margin: 0;
